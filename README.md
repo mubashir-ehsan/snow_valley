@@ -6,6 +6,10 @@ Built with Three.js (vendored locally), plain JavaScript modules and CSS. Inspir
 
 ## Run it
 
+Or play the hosted version on GitHub Pages: **https://mubashir-ehsan.github.io/snow_valley/**
+
+To run locally:
+
 ```bash
 cd "/Users/macbook/Documents/Default Project/snow-valley"
 ./start.sh
