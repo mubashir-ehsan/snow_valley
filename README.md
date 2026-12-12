@@ -67,6 +67,22 @@ The game ships with detailed GLB models (survivor, ibex, sheep, bird, snow pine,
 
 That writes `assets/models/*.glb`. The script is idempotent — it clears the scene and rebuilds every model. If any GLB is missing, the game silently keeps the built-in procedural version, so it stays playable.
 
+### Control Blender from chat (MCP)
+
+Blender is connected to OpenCode through a tiny local bridge:
+
+- Blender side: `tools/blender_socket.py` listens on `127.0.0.1:9876`
+- Chat side: `tools/blender_mcp_server.py` exposes MCP tools over stdio
+- Registered globally in `~/.config/opencode/opencode.json` as the `blender` server
+
+Start the Blender side when needed (it must stay running):
+
+```bash
+./tools/start_blender_bridge.sh
+```
+
+Available tools: `blender_execute_blender_code`, `blender_get_scene_info`, `blender_get_object_info`, `blender_export_glb`.
+
 ## Project layout
 
 ```
