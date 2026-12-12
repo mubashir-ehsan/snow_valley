@@ -53,12 +53,24 @@ A local server is required because the game uses ES modules (`file://` will not 
 | `M` | Mute / unmute |
 | `Esc` | Release mouse / pause |
 
+## Blender 3D models
+
+The game ships with detailed GLB models (survivor, ibex, sheep, bird, snow pine, village house) that replace the simpler procedural shapes at load time. They are generated with Blender:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/build_models.py
+```
+
+That writes `assets/models/*.glb`. The script is idempotent — it clears the scene and rebuilds every model. If any GLB is missing, the game silently keeps the built-in procedural version, so it stays playable.
+
 ## Project layout
 
 ```
 snow-valley/
 ├── index.html          title screen, HUD, pause/death overlays
 ├── css/style.css       all UI styling (glass panels, bars, toasts, minimap)
+├── assets/models/      GLB models exported from Blender
+├── tools/build_models.py   headless Blender model generator
 ├── js/
 │   ├── game.js         main loop, input, physics, survival, shooting, save/load
 │   ├── world.js        terrain, mountains, village, trees, campfire, sky, snow, lighting
@@ -68,7 +80,7 @@ snow-valley/
 │   ├── hud.js          vitals, objectives, inventory, toasts, minimap
 │   ├── audio.js        synthesized wind and sound effects (Web Audio)
 │   └── util.js         noise, math and segment collision helper
-├── vendor/three.module.js   Three.js r160 (offline)
+├── vendor/three.module.js, GLTFLoader.js, utils/   Three.js r160 (offline)
 ├── start.sh            one-command static server
 └── README.md
 ```

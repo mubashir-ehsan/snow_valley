@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { buildWorld, terrainHeight } from './world.js';
 import { createPlayer } from './player.js';
 import { createIbexHerd, createBirds, createFlock } from './entities.js';
@@ -720,6 +721,40 @@ window.addEventListener('resize', () => {
 drawMap();
 updateHUD();
 tick();
+
+/* ---------------- high-detail Blender models (loaded async) ---------------- */
+const MODEL_URLS = {
+  survivor: 'assets/models/survivor.glb',
+  ibex: 'assets/models/ibex.glb',
+  sheep: 'assets/models/sheep.glb',
+  bird: 'assets/models/bird.glb',
+  pine: 'assets/models/pine.glb',
+  house: 'assets/models/house.glb',
+};
+
+const gltfLoader = new GLTFLoader();
+Promise.all(
+  Object.entries(MODEL_URLS).map(async ([key, url]) => {
+    try {
+      const gltf = await gltfLoader.loadAsync(url);
+      return [key, gltf.scene];
+    } catch (err) {
+      console.warn(`Could not load ${key} model:`, err.message);
+      return [key, null];
+    }
+  })
+).then((entries) => {
+  const models = Object.fromEntries(entries);
+  if (models.survivor) player.applyModel(models.survivor);
+  if (models.ibex) ibexHerd.applyModel(models.ibex);
+  if (models.sheep) flock.applyModel(models.sheep);
+  if (models.bird) birds.applyModel(models.bird);
+  world.applyModels({ house: models.house, pine: models.pine });
+
+  if (models.survivor || models.house || models.pine) {
+    hud.toast('High-detail 3D models loaded', 'info', 2600);
+  }
+});
 
 // expose a tiny debug handle for tweaking from the console
 window.__snowValley = {

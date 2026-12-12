@@ -379,7 +379,7 @@ export function buildWorld(scene) {
     roofSnowMeshes.push(chSnow);
 
     scene.add(g);
-    houses.push({ x: plan.x, z: plan.z, w, d });
+    houses.push({ x: plan.x, z: plan.z, w, d, group: g });
     colliders.push({ x: plan.x, z: plan.z, r: Math.max(w, d) * 0.62 });
   }
   housePlans.forEach(addHouse);
@@ -510,6 +510,7 @@ export function buildWorld(scene) {
   let season = 'winter';
   let elapsed = 0;
   const colorAttr = geo.attributes.color;
+  const glbSnow = [];
 
   function setSeason(s) {
     season = s;
@@ -519,6 +520,7 @@ export function buildWorld(scene) {
     snowMesh.visible = winter;
     snowPoints.visible = winter;
     roofSnowMeshes.forEach((m) => (m.visible = winter));
+    glbSnow.forEach((m) => (m.visible = winter));
     pathMat.color.set(winter ? 0xdbe4ee : 0xb08a5e);
     plaza.material.color.set(winter ? 0xcfd8e3 : 0xb9a184);
     scene.fog.color.set(winter ? 0xc9dcee : 0xd8e6d4);
@@ -592,6 +594,45 @@ export function buildWorld(scene) {
     moon.position.copy(playerPos).add(new THREE.Vector3(-80, 120, -60));
   }
 
+  function applyModels(models) {
+    const prep = (root) => {
+      root.traverse((o) => {
+        if (o.isMesh && !String(o.name).includes('Snow')) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+        if (String(o.name).includes('Snow')) {
+          glbSnow.push(o);
+          o.visible = season === 'winter';
+        }
+      });
+    };
+
+    if (models.house) {
+      for (const h of houses) {
+        h.group.children.forEach((child) => (child.visible = false));
+        const clone = models.house.clone(true);
+        clone.scale.set(h.w / 6, 1, h.d / 5.2);
+        h.group.add(clone);
+        prep(clone);
+      }
+    }
+
+    if (models.pine) {
+      trunkMesh.visible = false;
+      foliageMesh.visible = false;
+      snowMesh.visible = false;
+      for (const t of trees) {
+        const clone = models.pine.clone(true);
+        clone.position.set(t.x, terrainHeight(t.x, t.z), t.z);
+        clone.rotation.y = t.r;
+        clone.scale.setScalar(t.s);
+        scene.add(clone);
+        prep(clone);
+      }
+    }
+  }
+
   function setSeasonInitial() {
     setSeason('winter');
   }
@@ -601,8 +642,10 @@ export function buildWorld(scene) {
     terrain,
     terrainHeight,
     houses,
+    trees,
     colliders,
     treeColliders: colliders.concat(treeColliders),
+    applyModels,
     pen,
     fields,
     campfire,

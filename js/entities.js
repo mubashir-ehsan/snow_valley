@@ -88,6 +88,19 @@ export function createIbexHerd(scene, world, count = 5) {
   }
 
   return {
+    applyModel(model) {
+      for (const entity of list) {
+        entity.group.children.forEach((c) => (c.visible = false));
+        const clone = model.clone(true);
+        clone.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = true;
+            o.receiveShadow = true;
+          }
+        });
+        entity.group.add(clone);
+      }
+    },
     list,
     hitTest(point) {
       for (const ibex of list) {
@@ -232,6 +245,19 @@ export function createBirds(scene, world, count = 7) {
   }
 
   return {
+    applyModel(model) {
+      for (const entity of list) {
+        entity.group.children.forEach((c) => (c.visible = false));
+        const clone = model.clone(true);
+        clone.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = true;
+            o.receiveShadow = true;
+          }
+        });
+        entity.group.add(clone);
+      }
+    },
     list,
     hitSegment(a, b) {
       for (const bird of list) {
@@ -328,6 +354,19 @@ export function createFlock(scene, world, pen) {
   }
 
   return {
+    applyModel(model) {
+      for (const entity of list) {
+        entity.group.children.forEach((c) => (c.visible = false));
+        const clone = model.clone(true);
+        clone.traverse((o) => {
+          if (o.isMesh) {
+            o.castShadow = true;
+            o.receiveShadow = true;
+          }
+        });
+        entity.group.add(clone);
+      }
+    },
     list,
     call() {
       followTimer = 30;

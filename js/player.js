@@ -134,6 +134,17 @@ export function createPlayer(scene) {
   return {
     group: root,
     bow,
+    applyModel(model) {
+      body.children.forEach((c) => (c.visible = false));
+      const clone = model.clone(true);
+      clone.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
+      });
+      body.add(clone);
+    },
     animate(dt, moving, running = false, aiming = false) {
       const speedFactor = running ? 1.7 : 1;
       if (moving) phase += dt * 9.5 * speedFactor;
