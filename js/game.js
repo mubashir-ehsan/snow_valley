@@ -732,6 +732,7 @@ const MODEL_URLS = {
   house: 'assets/models/house.glb',
 };
 
+let loadedModels = {};
 const gltfLoader = new GLTFLoader();
 Promise.all(
   Object.entries(MODEL_URLS).map(async ([key, url]) => {
@@ -745,6 +746,7 @@ Promise.all(
   })
 ).then((entries) => {
   const models = Object.fromEntries(entries);
+  loadedModels = models;
   if (models.survivor) player.applyModel(models.survivor);
   if (models.ibex) ibexHerd.applyModel(models.ibex);
   if (models.sheep) flock.applyModel(models.sheep);
@@ -761,4 +763,5 @@ window.__snowValley = {
   state, world, player, ibexHerd, birds, flock, farm,
   saveGame, loadGame, startGame, shoot, interact, toggleSeason,
   arrows,
+  get models() { return loadedModels; },
 };

@@ -275,9 +275,9 @@ def build_house():
     snow_parts = []
     for side in (-1, 1):
         body.append(box("roof", (0, side * d / 4, wall_h + roof_h / 2),
-                        (w + 0.9, slope, 0.18), roof, rot=(side * angle, 0, 0)))
+                        (w + 0.9, slope, 0.18), roof, rot=(-side * angle, 0, 0)))
         snow_parts.append(box("snowroof", (0, side * d / 4, wall_h + roof_h / 2 + 0.13),
-                              (w + 0.98, slope + 0.04, 0.2), snow, rot=(side * angle, 0, 0)))
+                              (w + 0.98, slope + 0.04, 0.2), snow, rot=(-side * angle, 0, 0)))
     body.append(box("ridge", (0, 0, wall_h + roof_h + 0.02), (w + 1.0, 0.16, 0.16), trim))
     body.append(box("door", (0, -d / 2 - 0.04, 0.875), (0.95, 0.1, 1.75), wood))
     for wx in (-1.55, 1.55):
