@@ -1,0 +1,729 @@
+import * as THREE from 'three';
+import { buildWorld, terrainHeight } from './world.js';
+import { createPlayer } from './player.js';
+import { createIbexHerd, createBirds, createFlock } from './entities.js';
+import { createFarm } from './farming.js';
+import { HUD } from './hud.js';
+import * as Audio from './audio.js';
+import { clamp, angleLerp } from './util.js';
+
+const SAVE_KEY = 'snow-valley-save-v1';
+const DAY_SECONDS = 480;
+
+/* ---------------- renderer / scene ---------------- */
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.02;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 1400);
+
+const world = buildWorld(scene);
+const player = createPlayer(scene);
+const hud = new HUD();
+
+const ibexHerd = createIbexHerd(scene, world, 5);
+const birds = createBirds(scene, world, 7);
+const flock = createFlock(scene, world, world.pen);
+const farm = createFarm(scene, world);
+
+/* ---------------- state ---------------- */
+function defaultState() {
+  return {
+    started: false,
+    paused: false,
+    dead: false,
+    season: 'winter',
+    time: 0.39,
+    day: 1,
+    yaw: 0,
+    pitch: 0.3,
+    stats: { health: 100, hunger: 100, warmth: 100, stamina: 100 },
+    inv: { rawMeat: 0, cookedMeat: 1, grain: 2, seeds: 6, wool: 0, pelt: 0 },
+    kills: { ibex: 0, birds: 0 },
+    planted: 0,
+    harvested: 0,
+    sheared: 0,
+    cooked: 0,
+    objectives: { hunt: false, bird: false, cook: false, plant: false, harvest: false, shear: false },
+    player: { x: 0, y: 0, z: 16, facing: Math.PI },
+  };
+}
+const state = defaultState();
+state.player.y = terrainHeight(state.player.x, state.player.z);
+
+player.group.position.set(state.player.x, state.player.y, state.player.z);
+player.group.rotation.y = state.player.facing;
+
+/* camera framing for the start screen */
+function placeCamera(snap = true) {
+  const dist = 6.4;
+  const cp = Math.cos(state.pitch);
+  const tx = state.player.x + Math.sin(state.yaw) * dist * cp;
+  const tz = state.player.z + Math.cos(state.yaw) * dist * cp;
+  const ty = state.player.y + 1.6 + Math.sin(state.pitch) * dist;
+  if (snap) camera.position.set(tx, ty, tz);
+  camera.lookAt(state.player.x, state.player.y + 1.45, state.player.z);
+}
+placeCamera();
+
+/* ---------------- input ---------------- */
+const keys = new Set();
+const canvas = renderer.domElement;
+let jumpQueued = false;
+let arrowCooldown = 0;
+let aimingPulse = 0;
+
+const pauseScreen = document.getElementById('pause');
+const startScreen = document.getElementById('start');
+const helpPanel = document.getElementById('help');
+
+function pointerLocked() {
+  return document.pointerLockElement === canvas;
+}
+
+function lockPointer() {
+  try {
+    const p = canvas.requestPointerLock();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch {
+    /* pointer lock unavailable */
+  }
+}
+
+window.addEventListener('keydown', (e) => {
+  if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+
+  if (!state.started) return;
+  if (e.repeat) return;
+
+  if (e.code === 'Space') jumpQueued = true;
+  if (e.code === 'KeyE') interact();
+  if (e.code === 'KeyF') eat();
+  if (e.code === 'KeyT') toggleSeason();
+  if (e.code === 'KeyG') callFlock();
+  if (e.code === 'KeyH') helpPanel.classList.toggle('hidden');
+  if (e.code === 'KeyM') {
+    const m = Audio.toggleMute();
+    hud.toast(m ? 'Sound muted' : 'Sound on', 'info', 1400);
+  }
+});
+
+window.addEventListener('keyup', (e) => keys.delete(e.code));
+window.addEventListener('blur', () => keys.clear());
+
+canvas.addEventListener('mousedown', (e) => {
+  if (!state.started) return;
+  if (!pointerLocked()) {
+    lockPointer();
+    return;
+  }
+  if (e.button === 0) shoot();
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+document.addEventListener('mousemove', (e) => {
+  if (!pointerLocked()) return;
+  state.yaw -= e.movementX * 0.0022;
+  state.pitch = clamp(state.pitch + e.movementY * 0.0018, 0.05, 0.98);
+});
+
+document.addEventListener('pointerlockchange', () => {
+  if (!state.started) return;
+  const locked = pointerLocked();
+  state.paused = !locked;
+  pauseScreen.classList.toggle('hidden', locked);
+  if (locked) {
+    helpPanel.classList.add('hidden');
+    Audio.initAudio();
+  }
+});
+
+/* ---------------- start / pause / save ---------------- */
+function hasSave() {
+  try {
+    return !!localStorage.getItem(SAVE_KEY);
+  } catch {
+    return false;
+  }
+}
+
+if (hasSave()) document.getElementById('btn-continue').classList.remove('hidden');
+
+document.getElementById('btn-new').addEventListener('click', () => startGame(false));
+document.getElementById('btn-continue').addEventListener('click', () => startGame(true));
+document.getElementById('btn-resume').addEventListener('click', () => {
+  Audio.initAudio();
+  lockPointer();
+});
+
+function startGame(loadSave) {
+  Audio.initAudio();
+  if (loadSave) loadGame();
+  else {
+    const fresh = defaultState();
+    Object.assign(state, fresh);
+    state.player.y = terrainHeight(state.player.x, state.player.z);
+    player.group.position.set(state.player.x, state.player.y, state.player.z);
+    player.group.rotation.y = state.player.facing;
+    world.setSeason(state.season);
+    farm.refreshAll(state.season);
+    placeCamera();
+  }
+
+  state.started = true;
+  state.paused = false;
+  state.dead = false;
+  startScreen.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  hud.show();
+  hud.showDeath(false);
+  updateHUD(true);
+  lockPointer();
+  hud.toast(loadSave ? 'Welcome back to the valley.' : 'You arrive as the snow begins to fall. Survive.', 'info', 2800);
+  setTimeout(() => hud.toast('Tip: press T to change seasons. Summer unlocks farming.', 'info', 3800), 2600);
+}
+
+function saveGame() {
+  if (!state.started) return;
+  const data = {
+    v: 1,
+    season: state.season,
+    time: state.time,
+    day: state.day,
+    stats: state.stats,
+    inv: state.inv,
+    kills: state.kills,
+    planted: state.planted,
+    harvested: state.harvested,
+    sheared: state.sheared,
+    cooked: state.cooked,
+    objectives: state.objectives,
+    player: { x: state.player.x, z: state.player.z, facing: state.player.facing },
+    farm: farm.serialize(),
+  };
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  } catch {
+    /* storage full / disabled */
+  }
+}
+
+function loadGame() {
+  let data = null;
+  try {
+    data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  } catch {
+    data = null;
+  }
+  if (!data || data.v !== 1) {
+    hud.toast('No valid save found — starting fresh.', 'warn');
+    return;
+  }
+  state.season = data.season === 'summer' ? 'summer' : 'winter';
+  state.time = Number(data.time) || 0.39;
+  state.day = Number(data.day) || 1;
+  state.stats = { ...defaultState().stats, ...(data.stats || {}) };
+  state.inv = { ...defaultState().inv, ...(data.inv || {}) };
+  state.kills = { ...defaultState().kills, ...(data.kills || {}) };
+  state.planted = data.planted || 0;
+  state.harvested = data.harvested || 0;
+  state.sheared = data.sheared || 0;
+  state.cooked = data.cooked || 0;
+  state.objectives = { ...defaultState().objectives, ...(data.objectives || {}) };
+  state.player.x = data.player?.x ?? 0;
+  state.player.z = data.player?.z ?? 16;
+  state.player.facing = data.player?.facing ?? Math.PI;
+  state.player.y = terrainHeight(state.player.x, state.player.z);
+  state.yaw = 0;
+  state.pitch = 0.3;
+
+  player.group.position.set(state.player.x, state.player.y, state.player.z);
+  player.group.rotation.y = state.player.facing;
+
+  world.setSeason(state.season);
+  farm.restore(data.farm);
+  farm.refreshAll(state.season);
+  placeCamera();
+}
+
+window.addEventListener('beforeunload', saveGame);
+setInterval(() => {
+  if (state.started && !state.paused) saveGame();
+}, 20000);
+
+/* ---------------- actions ---------------- */
+let currentInteraction = null;
+
+function applyLoot(loot) {
+  if (!loot) return;
+  for (const [k, v] of Object.entries(loot)) {
+    if (state.inv[k] === undefined) state.inv[k] = 0;
+    state.inv[k] += v;
+  }
+}
+
+function cookAtFire() {
+  if (state.inv.rawMeat <= 0) {
+    return { msg: 'You have no raw meat. Hunt an ibex or a bird first.', type: 'warn' };
+  }
+  const n = Math.min(2, state.inv.rawMeat);
+  state.inv.rawMeat -= n;
+  state.inv.cookedMeat += n;
+  state.cooked += n;
+  return { msg: `Cooked ${n} meat at the campfire`, type: 'good', sfx: 'cook' };
+}
+
+function interact() {
+  if (!currentInteraction || state.dead) return;
+  const res = currentInteraction.run();
+  if (!res) return;
+  if (res.loot) applyLoot(res.loot);
+  if (res.loot?.wool) state.sheared++;
+  if (res.planted) state.planted++;
+  if (res.harvested) state.harvested++;
+  if (res.cooked) state.cooked += res.cooked;
+  if (res.sfx) Audio.sfx(res.sfx);
+  else if (res.type === 'good') Audio.sfx('pickup');
+  if (res.type === 'warn') Audio.sfx('error');
+  hud.toast(res.msg, res.type || 'info');
+  updateHUD(true);
+  checkObjectives();
+  saveGame();
+}
+
+function eat() {
+  if (state.dead) return;
+  const inv = state.inv;
+  if (inv.cookedMeat > 0) {
+    inv.cookedMeat--;
+    state.stats.hunger = clamp(state.stats.hunger + 35, 0, 100);
+    state.stats.health = clamp(state.stats.health + 3, 0, 100);
+    Audio.sfx('eat');
+    hud.toast('Ate cooked meat (+35 hunger)', 'good');
+  } else if (inv.grain > 0) {
+    inv.grain--;
+    state.stats.hunger = clamp(state.stats.hunger + 18, 0, 100);
+    Audio.sfx('eat');
+    hud.toast('Ate a handful of grain (+18 hunger)', 'good');
+  } else if (inv.rawMeat > 0) {
+    inv.rawMeat--;
+    state.stats.hunger = clamp(state.stats.hunger + 15, 0, 100);
+    state.stats.health = clamp(state.stats.health - 4, 0, 100);
+    Audio.sfx('eat');
+    hud.toast('Ate raw meat — your stomach protests (-4 health)', 'warn');
+  } else {
+    Audio.sfx('error');
+    hud.toast('No food left. Hunt, farm or shear for supplies.', 'warn');
+  }
+  updateHUD(true);
+}
+
+function toggleSeason() {
+  state.season = state.season === 'winter' ? 'summer' : 'winter';
+  world.setSeason(state.season);
+  farm.refreshAll(state.season);
+  Audio.sfx('season');
+  document.body.classList.toggle('summer', state.season === 'summer');
+  hud.toast(
+    state.season === 'winter'
+      ? 'Winter returns. Stay near the fire to keep warm.'
+      : 'Summer! The snow melts — the fields can be planted now.',
+    'info',
+    4200
+  );
+  updateHUD(true);
+  saveGame();
+}
+
+function callFlock() {
+  flock.call();
+  Audio.sfx('call');
+  hud.toast('The flock will follow you for 30 seconds.', 'info');
+}
+
+/* ---------------- objectives ---------------- */
+const OBJECTIVES = [
+  { key: 'hunt', text: 'Hunt an ibex on the slopes', done: () => state.kills.ibex > 0 },
+  { key: 'bird', text: 'Shoot a bird from the sky', done: () => state.kills.birds > 0 },
+  { key: 'cook', text: 'Cook meat at the campfire', done: () => state.cooked > 0 },
+  { key: 'plant', text: 'Plant wheat in summer', done: () => state.planted > 0 },
+  { key: 'harvest', text: 'Harvest ripe wheat', done: () => state.harvested > 0 },
+  { key: 'shear', text: 'Shear a sheep for wool', done: () => state.sheared > 0 },
+];
+
+function checkObjectives() {
+  for (const o of OBJECTIVES) {
+    if (!state.objectives[o.key] && o.done()) {
+      state.objectives[o.key] = true;
+      hud.toast(`Objective complete — ${o.text}`, 'good', 3800);
+    }
+  }
+}
+
+/* ---------------- arrows ---------------- */
+const arrowMat = new THREE.MeshStandardMaterial({ color: 0x8c6239, roughness: 0.9 });
+const arrowGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.8, 5);
+const arrowHeadGeo = new THREE.ConeGeometry(0.05, 0.14, 5);
+const arrowHeadMat = new THREE.MeshStandardMaterial({ color: 0xc9d2dc, roughness: 0.4, metalness: 0.4 });
+const arrows = [];
+const UP = new THREE.Vector3(0, 1, 0);
+
+function shoot() {
+  if (state.dead || arrowCooldown > 0) return;
+  arrowCooldown = 0.55;
+  aimingPulse = 0.6;
+  Audio.sfx('shoot');
+
+  const dir = new THREE.Vector3();
+  camera.getWorldDirection(dir);
+
+  const origin = new THREE.Vector3(state.player.x, state.player.y + 1.35, state.player.z).addScaledVector(dir, 0.85);
+
+  const mesh = new THREE.Group();
+  const shaft = new THREE.Mesh(arrowGeo, arrowMat);
+  const head = new THREE.Mesh(arrowHeadGeo, arrowHeadMat);
+  head.position.y = 0.45;
+  mesh.add(shaft, head);
+  mesh.position.copy(origin);
+  mesh.quaternion.setFromUnitVectors(UP, dir);
+  scene.add(mesh);
+
+  arrows.push({ mesh, vel: dir.clone().multiplyScalar(58), life: 5, stuck: false });
+}
+
+function updateArrows(dt) {
+  for (let i = arrows.length - 1; i >= 0; i--) {
+    const a = arrows[i];
+    if (!a.stuck) {
+      const prev = a.mesh.position.clone();
+      a.vel.y -= 22 * dt;
+      a.mesh.position.addScaledVector(a.vel, dt);
+      const len = a.vel.length();
+      if (len > 0.001) {
+        a.mesh.quaternion.setFromUnitVectors(UP, a.vel.clone().normalize());
+      }
+
+      const p = a.mesh.position;
+
+      const ibex = ibexHerd.hitSegment(prev, p);
+      if (ibex) {
+        ibexHerd.kill(ibex);
+        state.kills.ibex++;
+        Audio.sfx('hit');
+        hud.toast('Ibex hit! Walk up to it and skin it.', 'good', 3800);
+        checkObjectives();
+        updateHUD(true);
+        scene.remove(a.mesh);
+        arrows.splice(i, 1);
+        saveGame();
+        continue;
+      }
+
+      const bird = birds.hitSegment(prev, p);
+      if (bird) {
+        birds.kill(bird);
+        state.kills.birds++;
+        state.inv.rawMeat += 1;
+        Audio.sfx('hit');
+        hud.toast('Bird down! +1 raw meat', 'good', 3200);
+        checkObjectives();
+        scene.remove(a.mesh);
+        arrows.splice(i, 1);
+        updateHUD(true);
+        saveGame();
+        continue;
+      }
+
+      if (p.y < terrainHeight(p.x, p.z) + 0.06) {
+        p.y = terrainHeight(p.x, p.z) + 0.06;
+        a.stuck = true;
+        a.life = 2.2;
+      }
+    } else {
+      a.life -= dt;
+    }
+
+    if (a.life <= 0) {
+      scene.remove(a.mesh);
+      arrows.splice(i, 1);
+    }
+  }
+}
+
+/* ---------------- interaction discovery ---------------- */
+function updateInteraction() {
+  if (!state.started || state.dead) {
+    hud.setPrompt(null);
+    return;
+  }
+  const p = { x: state.player.x, z: state.player.z };
+  const list = [];
+
+  const fd = Math.hypot(p.x - world.campfire.x, p.z - world.campfire.z);
+  if (fd < 3.9) {
+    list.push({
+      distance: fd,
+      label: state.inv.rawMeat > 0 ? 'Cook raw meat on the fire' : 'Campfire — bring raw meat here',
+      run: cookAtFire,
+    });
+  }
+
+  list.push(...farm.interactables(p, state.season, state.inv));
+  list.push(...ibexHerd.interactables(p));
+  list.push(...flock.interactables(p));
+
+  list.sort((a, b) => a.distance - b.distance);
+  currentInteraction = list[0] || null;
+  hud.setPrompt(currentInteraction ? currentInteraction.label : null);
+}
+
+/* ---------------- update loop ---------------- */
+const clock = new THREE.Clock();
+let elapsed = 0;
+let hudTimer = 0;
+let mapTimer = 0;
+let vy = 0;
+let grounded = true;
+let respawnTimer = 0;
+
+function updatePlayer(dt) {
+  const fwd = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+  const strafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+
+  let dx = 0, dz = 0;
+  if (fwd !== 0 || strafe !== 0) {
+    const sin = Math.sin(state.yaw);
+    const cos = Math.cos(state.yaw);
+    dx = -sin * fwd + cos * strafe;
+    dz = -cos * fwd - sin * strafe;
+    const len = Math.hypot(dx, dz) || 1;
+    dx /= len;
+    dz /= len;
+  }
+
+  const moving = dx !== 0 || dz !== 0;
+  const wantSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && moving;
+  const canSprint = wantSprint && state.stats.stamina > 2;
+  const speed = canSprint ? 7.4 : 4.4;
+
+  if (canSprint) state.stats.stamina = clamp(state.stats.stamina - 17 * dt, 0, 100);
+  else state.stats.stamina = clamp(state.stats.stamina + 13 * dt, 0, 100);
+
+  let nx = state.player.x + dx * speed * dt;
+  let nz = state.player.z + dz * speed * dt;
+
+  // collide with houses / nearby trees
+  for (const c of world.treeColliders) {
+    const d = Math.hypot(nx - c.x, nz - c.z);
+    const min = c.r + 0.42;
+    if (d < min) {
+      if (d < 1e-4) {
+        nx = c.x + min;
+      } else {
+        nx = c.x + ((nx - c.x) / d) * min;
+        nz = c.z + ((nz - c.z) / d) * min;
+      }
+    }
+  }
+
+  // valley boundary
+  const rr = Math.hypot(nx, nz);
+  if (rr > 148) {
+    nx *= 148 / rr;
+    nz *= 148 / rr;
+  }
+
+  state.player.x = nx;
+  state.player.z = nz;
+
+  const ground = terrainHeight(nx, nz);
+  if (grounded && jumpQueued && !state.dead) {
+    vy = 6.4;
+    grounded = false;
+  }
+  jumpQueued = false;
+
+  vy -= 21 * dt;
+  let y = state.player.y + vy * dt;
+  if (y <= ground) {
+    y = ground;
+    vy = 0;
+    grounded = true;
+  }
+  state.player.y = y;
+
+  player.group.position.set(nx, y, nz);
+
+  if (moving) {
+    const target = Math.atan2(dx, dz);
+    state.player.facing = angleLerp(state.player.facing, target, Math.min(1, dt * 11));
+  }
+  player.group.rotation.y = state.player.facing;
+  player.animate(dt, moving, canSprint, aimingPulse > 0 || arrowCooldown > 0.3);
+}
+
+function updateSurvival(dt, night) {
+  const s = state.stats;
+  s.hunger = clamp(s.hunger - dt * 0.32, 0, 100);
+
+  const nearFire = Math.hypot(state.player.x - world.campfire.x, state.player.z - world.campfire.z) < 6;
+  let warmthRate;
+  if (state.season === 'summer') warmthRate = nearFire ? 2.5 : 0.9;
+  else warmthRate = nearFire ? 6.5 : -(0.6 + night * 0.7);
+
+  s.warmth = clamp(s.warmth + warmthRate * dt, 0, 100);
+  s.stamina = clamp(s.stamina, 0, 100);
+
+  let hpRate = 0;
+  if (s.hunger <= 0) hpRate -= 2.2;
+  if (s.warmth <= 0) hpRate -= 3.4;
+  if (s.hunger > 55 && s.warmth > 45 && s.health < 100) hpRate += 0.4;
+  s.health = clamp(s.health + hpRate * dt, 0, 100);
+
+  if (s.health <= 0 && !state.dead) die();
+}
+
+function die() {
+  state.dead = true;
+  state.stats.health = 0;
+  Audio.sfx('death');
+  hud.showDeath(true);
+  hud.setPrompt(null);
+  respawnTimer = 2.8;
+  state.inv.rawMeat = Math.floor(state.inv.rawMeat / 2);
+  saveGame();
+}
+
+function respawn() {
+  state.dead = false;
+  state.stats = { health: 65, hunger: 60, warmth: 70, stamina: 100 };
+  state.player.x = 0;
+  state.player.z = 16;
+  state.player.y = terrainHeight(0, 16);
+  player.group.position.set(0, state.player.y, 16);
+  state.yaw = 0;
+  state.pitch = 0.3;
+  placeCamera();
+  hud.showDeath(false);
+  hud.toast('You wake near the village fire. Be careful out there.', 'info', 4200);
+}
+
+function updateCamera(dt) {
+  const dist = 6.4;
+  const cp = Math.cos(state.pitch);
+  const targetX = state.player.x + Math.sin(state.yaw) * dist * cp;
+  const targetZ = state.player.z + Math.cos(state.yaw) * dist * cp;
+  let targetY = state.player.y + 1.6 + Math.sin(state.pitch) * dist;
+  const minY = terrainHeight(targetX, targetZ) + 0.7;
+  if (targetY < minY) targetY = minY;
+
+  const k = Math.min(1, dt * 12);
+  camera.position.x += (targetX - camera.position.x) * k;
+  camera.position.y += (targetY - camera.position.y) * k;
+  camera.position.z += (targetZ - camera.position.z) * k;
+  camera.lookAt(state.player.x, state.player.y + 1.45, state.player.z);
+}
+
+function updateHUD(force = false) {
+  hud.updateStats(state.stats);
+  hud.updateInventory(state.inv);
+  const temp = state.season === 'winter' ? (state.time > 0.75 || state.time < 0.25 ? '−14°C' : '−7°C') : (state.time > 0.75 || state.time < 0.25 ? '+8°C' : '+17°C');
+  hud.updateMeta({ season: state.season, day: state.day, time: state.time, temp });
+  hud.setObjectives(OBJECTIVES.map((o) => ({ text: o.text, done: !!state.objectives[o.key] })));
+}
+
+function drawMap() {
+  hud.drawMinimap({
+    season: state.season,
+    player: state.player,
+    houses: world.houses,
+    fields: world.fields,
+    pen: world.pen,
+    campfire: world.campfire,
+    sheep: flock.list,
+    ibex: ibexHerd.list,
+  });
+}
+
+function tick() {
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  if (state.started && !state.paused) {
+    state.time += dt / DAY_SECONDS;
+    if (state.time >= 1) {
+      state.time -= 1;
+      state.day++;
+      hud.toast(`Day ${state.day} begins.`, 'info', 2600);
+    }
+
+    const light = world.setTimeOfDay(state.time, state.season);
+
+    if (!state.dead) {
+      updatePlayer(dt);
+      updateSurvival(dt, light.night);
+      updateInteraction();
+    } else {
+      player.animate(dt, false, false, false);
+      respawnTimer -= dt;
+      if (respawnTimer <= 0) respawn();
+    }
+
+    ibexHerd.update(dt, state.player, elapsed);
+    birds.update(dt, elapsed);
+    flock.update(dt, state.player, elapsed);
+    farm.update(dt, state.season);
+    updateArrows(dt);
+
+    arrowCooldown = Math.max(0, arrowCooldown - dt);
+    aimingPulse = Math.max(0, aimingPulse - dt);
+
+    hudTimer += dt;
+    if (hudTimer > 0.12) {
+      hudTimer = 0;
+      updateHUD();
+    }
+    mapTimer += dt;
+    if (mapTimer > 0.2) {
+      mapTimer = 0;
+      drawMap();
+    }
+
+    world.update(dt, new THREE.Vector3(state.player.x, state.player.y, state.player.z));
+  } else {
+    // idle animation behind the menus
+    player.animate(dt, false, false, false);
+    world.setTimeOfDay(state.time, state.season);
+    world.update(dt, new THREE.Vector3(state.player.x, state.player.y, state.player.z));
+  }
+
+  updateCamera(dt);
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+drawMap();
+updateHUD();
+tick();
+
+// expose a tiny debug handle for tweaking from the console
+window.__snowValley = {
+  state, world, player, ibexHerd, birds, flock, farm,
+  saveGame, loadGame, startGame, shoot, interact, toggleSeason,
+  arrows,
+};

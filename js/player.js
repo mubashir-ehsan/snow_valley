@@ -1,0 +1,160 @@
+import * as THREE from 'three';
+
+export function createPlayer(scene) {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+
+  const coatMat = new THREE.MeshStandardMaterial({ color: 0xb8452f, roughness: 0.9 });
+  const coatDark = new THREE.MeshStandardMaterial({ color: 0x8f3222, roughness: 0.95 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x333c4d, roughness: 1 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xe7b489, roughness: 0.8 });
+  const hatMat = new THREE.MeshStandardMaterial({ color: 0xd94f3d, roughness: 0.95 });
+  const scarfMat = new THREE.MeshStandardMaterial({ color: 0xf0c05a, roughness: 0.9 });
+  const packMat = new THREE.MeshStandardMaterial({ color: 0x5b4a36, roughness: 1 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.9 });
+
+  const cast = (m) => {
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  };
+
+  // torso
+  const torso = cast(new THREE.Mesh(new THREE.CapsuleGeometry(0.33, 0.52, 5, 10), coatMat));
+  torso.position.y = 1.29;
+  body.add(torso);
+
+  const belt = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.12, 10), bootMat));
+  belt.position.y = 1.06;
+  body.add(belt);
+
+  // legs
+  const legL = new THREE.Group();
+  const legR = new THREE.Group();
+  for (const [grp, sx] of [[legL, -0.17], [legR, 0.17]]) {
+    grp.position.set(sx, 0.86, 0);
+    const leg = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.105, 0.78, 7), pantsMat));
+    leg.position.y = -0.39;
+    grp.add(leg);
+    const boot = cast(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.36), bootMat));
+    boot.position.set(0, -0.8, 0.06);
+    grp.add(boot);
+    body.add(grp);
+  }
+
+  // arms
+  const armL = new THREE.Group();
+  const armR = new THREE.Group();
+  for (const [grp, sx] of [[armL, -0.4], [armR, 0.4]]) {
+    grp.position.set(sx, 1.6, 0);
+    const arm = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.09, 0.6, 7), coatDark));
+    arm.position.y = -0.3;
+    grp.add(arm);
+    const mitt = cast(new THREE.Mesh(new THREE.SphereGeometry(0.115, 8, 6), bootMat));
+    mitt.position.y = -0.63;
+    grp.add(mitt);
+    body.add(grp);
+  }
+
+  // head
+  const head = cast(new THREE.Mesh(new THREE.SphereGeometry(0.225, 14, 12), skinMat));
+  head.position.y = 1.92;
+  body.add(head);
+
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), skinMat);
+  nose.position.set(0, 1.9, 0.22);
+  body.add(nose);
+
+  for (const ex of [-0.075, 0.075]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), new THREE.MeshBasicMaterial({ color: 0x1a1410 }));
+    eye.position.set(ex, 1.96, 0.198);
+    body.add(eye);
+  }
+
+  // beanie
+  const beanie = cast(new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), hatMat));
+  beanie.position.y = 2.02;
+  beanie.scale.y = 1.15;
+  body.add(beanie);
+  const brim = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.09, 12), hatMat));
+  brim.position.y = 1.99;
+  body.add(brim);
+  const pom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0xf6f2ea, roughness: 1 }));
+  pom.position.y = 2.22;
+  body.add(pom);
+
+  // scarf
+  const scarf = cast(new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.07, 6, 12), scarfMat));
+  scarf.position.y = 1.73;
+  scarf.rotation.x = Math.PI / 2;
+  body.add(scarf);
+
+  // backpack
+  const pack = cast(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.24), packMat));
+  pack.position.set(0, 1.35, -0.32);
+  body.add(pack);
+  const roll = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 8), new THREE.MeshStandardMaterial({ color: 0x8c6b47, roughness: 1 })));
+  roll.position.set(0, 1.64, -0.33);
+  roll.rotation.z = Math.PI / 2;
+  body.add(roll);
+
+  // bow (curved tube) in left hand, bulging forward +Z
+  const bowGroup = new THREE.Group();
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, -0.52, 0.02),
+    new THREE.Vector3(0, 0, 0.3),
+    new THREE.Vector3(0, 0.52, 0.02),
+  ]);
+  const bow = cast(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.024, 5, false), woodMat));
+  bowGroup.add(bow);
+  const stringGeo = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(0, -0.52, 0.02),
+    new THREE.Vector3(0, 0, 0.02),
+    new THREE.Vector3(0, 0.52, 0.02),
+  ]);
+  const string = new THREE.Line(stringGeo, new THREE.LineBasicMaterial({ color: 0xe8e0d0 }));
+  bowGroup.add(string);
+  bowGroup.position.set(0.46, 1.24, 0.3);
+  body.add(bowGroup);
+
+  // quiver
+  const quiver = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.075, 0.55, 7), packMat));
+  quiver.position.set(-0.32, 1.36, -0.26);
+  quiver.rotation.z = 0.34;
+  body.add(quiver);
+
+  root.scale.setScalar(0.95);
+  scene.add(root);
+
+  let phase = 0;
+  let aimT = 0;
+
+  return {
+    group: root,
+    bow,
+    animate(dt, moving, running = false, aiming = false) {
+      const speedFactor = running ? 1.7 : 1;
+      if (moving) phase += dt * 9.5 * speedFactor;
+
+      const swing = moving ? Math.sin(phase) * (running ? 0.85 : 0.6) : 0;
+      legL.rotation.x = swing;
+      legR.rotation.x = -swing;
+      armL.rotation.x = -swing * 0.75;
+      armR.rotation.x = swing * 0.75;
+
+      // idle breathing
+      const breathe = Math.sin(performance.now() * 0.0016) * 0.012;
+      body.position.y = moving ? Math.abs(Math.sin(phase)) * 0.055 : breathe;
+      body.rotation.z = moving ? Math.sin(phase) * 0.025 : 0;
+
+      // draw the bow forward while aiming
+      aimT += ((aiming ? 1 : 0) - aimT) * Math.min(1, dt * 10);
+      bowGroup.rotation.x = -0.35 * (1 - aimT) + 0.05 * aimT;
+      bowGroup.position.z = 0.3 + aimT * 0.12;
+      bowGroup.position.x = 0.46 - aimT * 0.16;
+      bowGroup.position.y = 1.24 + aimT * 0.06;
+    },
+  };
+}

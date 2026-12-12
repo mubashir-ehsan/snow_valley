@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snow Valley — Solo Survival</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='26' font-size='26'%3E%E2%9D%84%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+
+<div id="app"></div>
+<div id="vignette"></div>
+
+<!-- ================= START ================= -->
+<section id="start" class="overlay">
+  <div class="start-card">
+    <div class="eyebrow">A SOLO SURVIVAL TALE</div>
+    <h1>SNOW<br><span>VALLEY</span></h1>
+    <p class="lede">
+      Hunt ibex on the high slopes, shoot birds from the sky, herd the flock,
+      and farm the fields when summer finally comes.
+      Keep warm. Keep fed. Endure.
+    </p>
+    <div class="start-actions">
+      <button id="btn-new" class="btn primary">New Game</button>
+      <button id="btn-continue" class="btn ghost hidden">Continue</button>
+    </div>
+    <div class="controls">
+      <div class="ctrl"><kbd>W A S D</kbd><span>Move</span></div>
+      <div class="ctrl"><kbd>Mouse</kbd><span>Look around</span></div>
+      <div class="ctrl"><kbd>LMB</kbd><span>Shoot bow</span></div>
+      <div class="ctrl"><kbd>Shift</kbd><span>Sprint</span></div>
+      <div class="ctrl"><kbd>Space</kbd><span>Jump</span></div>
+      <div class="ctrl"><kbd>E</kbd><span>Interact</span></div>
+      <div class="ctrl"><kbd>F</kbd><span>Eat food</span></div>
+      <div class="ctrl"><kbd>T</kbd><span>Winter / Summer</span></div>
+      <div class="ctrl"><kbd>G</kbd><span>Call the flock</span></div>
+      <div class="ctrl"><kbd>H</kbd><span>Help</span></div>
+    </div>
+    <p class="footnote">Inspired by the snowbound villages of the Hunza valley. Click the world to capture the mouse.</p>
+  </div>
+</section>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden">
+
+  <div class="panel vitals">
+    <div class="bar-row" id="row-health">
+      <span class="ico">❤</span>
+      <div class="bar"><i id="bar-health"></i></div>
+      <b id="val-health">100</b>
+    </div>
+    <div class="bar-row" id="row-hunger">
+      <span class="ico">🍖</span>
+      <div class="bar"><i id="bar-hunger"></i></div>
+      <b id="val-hunger">100</b>
+    </div>
+    <div class="bar-row" id="row-warmth">
+      <span class="ico">🔥</span>
+      <div class="bar"><i id="bar-warmth"></i></div>
+      <b id="val-warmth">100</b>
+    </div>
+    <div class="bar-row" id="row-stamina">
+      <span class="ico">⚡</span>
+      <div class="bar"><i id="bar-stamina"></i></div>
+      <b id="val-stamina">100</b>
+    </div>
+  </div>
+
+  <div class="top-right">
+    <div class="panel meta">
+      <span id="season-chip" class="chip">❄ Winter</span>
+      <span id="clock">Day 1 · 09:22</span>
+      <span id="temp-chip" class="chip subtle">−7°C</span>
+    </div>
+    <div class="panel objectives">
+      <h3>Objectives</h3>
+      <ul id="obj-list"></ul>
+    </div>
+  </div>
+
+  <div class="panel inventory">
+    <div class="slot"><span class="emoji">🥩</span><b id="inv-raw">0</b><small>raw meat</small></div>
+    <div class="slot"><span class="emoji">🍖</span><b id="inv-cooked">0</b><small>cooked</small></div>
+    <div class="slot"><span class="emoji">🥖</span><b id="inv-grain">0</b><small>grain</small></div>
+    <div class="slot"><span class="emoji">🌾</span><b id="inv-seeds">0</b><small>seeds</small></div>
+    <div class="slot"><span class="emoji">🧶</span><b id="inv-wool">0</b><small>wool</small></div>
+    <div class="slot"><span class="emoji">🟫</span><b id="inv-pelt">0</b><small>pelt</small></div>
+  </div>
+
+  <div class="map-panel panel">
+    <canvas id="minimap" width="180" height="180"></canvas>
+  </div>
+
+  <div id="prompt" class="prompt hidden">
+    <kbd id="prompt-key">E</kbd>
+    <span id="prompt-text"></span>
+  </div>
+
+  <div id="crosshair"><i></i></div>
+  <div id="toasts"></div>
+
+  <div id="hintbar">
+    WASD move · Shift sprint · LMB shoot · E interact · F eat · T season · G call flock · H help · M mute
+  </div>
+
+  <div id="help" class="panel help hidden">
+    <h3>How to survive</h3>
+    <ul>
+      <li><b>Stay warm.</b> Winter drains warmth fast. Stand near the campfire to recover. At night it is colder.</li>
+      <li><b>Eat.</b> Cook raw meat on the campfire, then press <kbd>F</kbd>. Wheat can be eaten too.</li>
+      <li><b>Hunt.</b> Aim with the mouse and click to fire an arrow. Ibex roam the slopes; birds circle above. Skin a downed ibex with <kbd>E</kbd>.</li>
+      <li><b>Farm.</b> Press <kbd>T</kbd> for summer, walk to a field plot and press <kbd>E</kbd> to plant. Harvest when golden.</li>
+      <li><b>Herd.</b> Press <kbd>G</kbd> and the sheep will follow you. Shear them with <kbd>E</kbd> for wool.</li>
+      <li><b>Rest.</b> Progress saves automatically every 20 seconds. Press <kbd>Esc</kbd> to pause.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ================= PAUSE ================= -->
+<section id="pause" class="overlay hidden">
+  <div class="pause-card">
+    <div class="eyebrow">THE VALLEY WAITS</div>
+    <h2>Paused</h2>
+    <button id="btn-resume" class="btn primary">Resume</button>
+    <p class="small">Press <kbd>Esc</kbd> any time to release the mouse.</p>
+  </div>
+</section>
+
+<!-- ================= DEATH ================= -->
+<div id="death" class="hidden">
+  <div class="death-inner">
+    <div class="eyebrow">THE COLD CLAIMS YOU</div>
+    <h2>You collapsed…</h2>
+    <p>Respawning by the village fire.</p>
+  </div>
+</div>
+
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

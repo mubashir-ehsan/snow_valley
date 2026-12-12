@@ -1,0 +1,81 @@
+# ❄ Snow Valley — Solo Survival
+
+A playable 3D solo survival game set in a snowbound mountain village. Third-person exploration, seasons, hunting, farming and shepherding — fully in the browser, with no build step and no internet connection required at runtime.
+
+Built with Three.js (vendored locally), plain JavaScript modules and CSS. Inspired by the snow-covered Hunza-style valley in the photos you supplied (those images are **not** bundled in this repo).
+
+## Run it
+
+```bash
+cd "/Users/macbook/Documents/Default Project/snow-valley"
+./start.sh
+```
+
+Then open **http://localhost:8123** and press **New Game**.
+
+`start.sh` is just a static file server:
+
+```bash
+python3 -m http.server 8123 --bind 127.0.0.1
+```
+
+A local server is required because the game uses ES modules (`file://` will not work). Any static server works (`npx serve`, nginx, etc.).
+
+**Recommended:** desktop Chrome / Edge / Safari with a mouse. Click the world to capture the mouse; press `Esc` to release it and pause.
+
+## What you can do
+
+| Feature | How |
+|---|---|
+| Explore the valley | `W A S D` to move, mouse to look, `Shift` to sprint, `Space` to jump |
+| Hunt ibex | Ibex roam the mountain slopes. Aim with the crosshair and left-click to shoot an arrow. When one drops, walk up and press `E` to skin it (+2 raw meat, +1 pelt). |
+| Hunt birds | Birds circle above the village. Shoot one for +1 raw meat. Arrows use continuous collision, so hits register even at low frame rates. |
+| Cook & eat | Raw meat can be cooked on the campfire (`E` nearby, up to 2 at a time). Press `F` to eat cooked meat, grain, or (riskily) raw meat. |
+| Farm in summer | Press `T` to switch from winter to summer. Walk to the field plots east of the village and press `E` to plant wheat (1 seed). It ripens in ~42 seconds — press `E` again to harvest (+3 grain, +1 seed). Fields are frozen in winter. |
+| Shepherd the flock | Five sheep live in the pen west of the village. Press `G` and they follow you for 30 seconds. Press `E` near one to shear it (+2 wool); wool regrows after ~70 seconds. |
+| Survive | Hunger drains steadily. Winter drains warmth; standing near the campfire restores it, and night is colder. Running out of either costs health. Passing out respawns you by the fire. |
+| Track progress | Six objectives in the HUD, day/night clock, temperature, inventory counts and a live minimap. Progress auto-saves to `localStorage` every 20 seconds; **Continue** on the title screen restores it. |
+
+## Controls
+
+| Key | Action |
+|---|---|
+| `W A S D` | Move |
+| Mouse | Look around |
+| Left click | Shoot bow |
+| `Shift` | Sprint |
+| `Space` | Jump |
+| `E` | Interact (cook, plant, harvest, skin, shear) |
+| `F` | Eat |
+| `T` | Toggle winter / summer |
+| `G` | Call the flock |
+| `H` | Help panel |
+| `M` | Mute / unmute |
+| `Esc` | Release mouse / pause |
+
+## Project layout
+
+```
+snow-valley/
+├── index.html          title screen, HUD, pause/death overlays
+├── css/style.css       all UI styling (glass panels, bars, toasts, minimap)
+├── js/
+│   ├── game.js         main loop, input, physics, survival, shooting, save/load
+│   ├── world.js        terrain, mountains, village, trees, campfire, sky, snow, lighting
+│   ├── player.js       low-poly character model and walk animation
+│   ├── entities.js     ibex herd, birds and sheep flocks
+│   ├── farming.js      field plots, growth stages and interactions
+│   ├── hud.js          vitals, objectives, inventory, toasts, minimap
+│   ├── audio.js        synthesized wind and sound effects (Web Audio)
+│   └── util.js         noise, math and segment collision helper
+├── vendor/three.module.js   Three.js r160 (offline)
+├── start.sh            one-command static server
+└── README.md
+```
+
+## Notes
+
+- No external network calls at runtime — Three.js is vendored in `vendor/`.
+- The environment is procedurally generated (deterministic noise terrain), so no asset downloads are needed.
+- Sound is synthesized with Web Audio; the browser only enables it after your first click.
+- For debugging, `window.__snowValley` exposes the game state and managers in DevTools.
