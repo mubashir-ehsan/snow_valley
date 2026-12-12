@@ -32,13 +32,14 @@
     <div class="controls">
       <div class="ctrl"><kbd>W A S D</kbd><span>Move</span></div>
       <div class="ctrl"><kbd>Mouse</kbd><span>Look around</span></div>
-      <div class="ctrl"><kbd>LMB</kbd><span>Shoot bow</span></div>
+      <div class="ctrl"><kbd>LMB</kbd><span>Shoot rifle</span></div>
       <div class="ctrl"><kbd>Shift</kbd><span>Sprint</span></div>
       <div class="ctrl"><kbd>Space</kbd><span>Jump</span></div>
       <div class="ctrl"><kbd>E</kbd><span>Interact</span></div>
       <div class="ctrl"><kbd>F</kbd><span>Eat food</span></div>
       <div class="ctrl"><kbd>T</kbd><span>Winter / Summer</span></div>
       <div class="ctrl"><kbd>G</kbd><span>Call the flock</span></div>
+      <div class="ctrl"><kbd>R</kbd><span>Reload</span></div>
       <div class="ctrl"><kbd>H</kbd><span>Help</span></div>
     </div>
     <p class="footnote">Inspired by the snowbound villages of the Hunza valley. Click the world to capture the mouse.</p>
@@ -84,6 +85,7 @@
   </div>
 
   <div class="panel inventory">
+    <div class="slot"><span class="emoji">🔫</span><b id="inv-ammo">30/150</b><small>ammo</small></div>
     <div class="slot"><span class="emoji">🥩</span><b id="inv-raw">0</b><small>raw meat</small></div>
     <div class="slot"><span class="emoji">🍖</span><b id="inv-cooked">0</b><small>cooked</small></div>
     <div class="slot"><span class="emoji">🥖</span><b id="inv-grain">0</b><small>grain</small></div>
@@ -105,7 +107,7 @@
   <div id="toasts"></div>
 
   <div id="hintbar">
-    WASD move · Shift sprint · LMB shoot · E interact · F eat · T season · G call flock · H help · M mute
+    WASD move · Shift sprint · LMB fire · R reload · E interact · F eat · T season · G call flock · H help · M mute
   </div>
 
   <div id="help" class="panel help hidden">
@@ -113,7 +115,7 @@
     <ul>
       <li><b>Stay warm.</b> Winter drains warmth fast. Stand near the campfire to recover. At night it is colder.</li>
       <li><b>Eat.</b> Cook raw meat on the campfire, then press <kbd>F</kbd>. Wheat can be eaten too.</li>
-      <li><b>Hunt.</b> Aim with the mouse and click to fire an arrow. Ibex roam the slopes; birds circle above. Skin a downed ibex with <kbd>E</kbd>.</li>
+      <li><b>Hunt.</b> Aim with the mouse and click to fire the rifle. Press <kbd>R</kbd> to reload when the magazine runs dry. Ibex roam the slopes; birds circle above. Skin a downed ibex with <kbd>E</kbd>.</li>
       <li><b>Farm.</b> Press <kbd>T</kbd> for summer, walk to a field plot and press <kbd>E</kbd> to plant. Harvest when golden.</li>
       <li><b>Herd.</b> Press <kbd>G</kbd> and the sheep will follow you. Shear them with <kbd>E</kbd> for wool.</li>
       <li><b>Rest.</b> Progress saves automatically every 20 seconds. Press <kbd>Esc</kbd> to pause.</li>

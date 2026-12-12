@@ -20,7 +20,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+renderer.toneMappingExposure = 1.12;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -47,7 +47,7 @@ function defaultState() {
     yaw: 0,
     pitch: 0.3,
     stats: { health: 100, hunger: 100, warmth: 100, stamina: 100 },
-    inv: { rawMeat: 0, cookedMeat: 1, grain: 2, seeds: 6, wool: 0, pelt: 0 },
+    inv: { rawMeat: 0, cookedMeat: 1, grain: 2, seeds: 6, wool: 0, pelt: 0, ammo: 30, reserve: 150 },
     kills: { ibex: 0, birds: 0 },
     planted: 0,
     harvested: 0,
@@ -79,7 +79,8 @@ placeCamera();
 const keys = new Set();
 const canvas = renderer.domElement;
 let jumpQueued = false;
-let arrowCooldown = 0;
+let shotCooldown = 0;
+let flashTimer = 0;
 let aimingPulse = 0;
 
 const pauseScreen = document.getElementById('pause');
@@ -111,6 +112,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyF') eat();
   if (e.code === 'KeyT') toggleSeason();
   if (e.code === 'KeyG') callFlock();
+  if (e.code === 'KeyR') reload();
   if (e.code === 'KeyH') helpPanel.classList.toggle('hidden');
   if (e.code === 'KeyM') {
     const m = Audio.toggleMute();
@@ -370,94 +372,167 @@ function checkObjectives() {
   }
 }
 
-/* ---------------- arrows ---------------- */
-const arrowMat = new THREE.MeshStandardMaterial({ color: 0x8c6239, roughness: 0.9 });
-const arrowGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.8, 5);
-const arrowHeadGeo = new THREE.ConeGeometry(0.05, 0.14, 5);
-const arrowHeadMat = new THREE.MeshStandardMaterial({ color: 0xc9d2dc, roughness: 0.4, metalness: 0.4 });
-const arrows = [];
-const UP = new THREE.Vector3(0, 1, 0);
+/* ---------------- rifle / hitscan ---------------- */
+const muzzleFlash = new THREE.Group();
+const flashCore = new THREE.Mesh(
+  new THREE.SphereGeometry(0.09, 8, 6),
+  new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+);
+const flashCone = new THREE.Mesh(
+  new THREE.ConeGeometry(0.07, 0.3, 6),
+  new THREE.MeshBasicMaterial({ color: 0xffa33a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })
+);
+flashCone.rotation.x = -Math.PI / 2;
+flashCone.position.z = 0.15;
+muzzleFlash.add(flashCore, flashCone);
+muzzleFlash.position.set(0.44, 1.47, 1.0);
+muzzleFlash.visible = false;
+player.group.add(muzzleFlash);
+
+const tracerMat = new THREE.LineBasicMaterial({
+  color: 0xffdca8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false,
+});
+const tracers = [];
+const impacts = [];
 
 function shoot() {
-  if (state.dead || arrowCooldown > 0) return;
-  arrowCooldown = 0.55;
-  aimingPulse = 0.6;
-  Audio.sfx('shoot');
+  if (state.dead || shotCooldown > 0) return;
+  if (state.inv.ammo <= 0) {
+    Audio.sfx('error');
+    hud.toast('Out of ammo — press R to reload', 'warn', 2200);
+    shotCooldown = 0.25;
+    return;
+  }
+
+  shotCooldown = 0.42;
+  state.inv.ammo--;
+  updateHUD(true);
+  aimingPulse = 0.35;
+  flashTimer = 0.075;
+  muzzleFlash.visible = true;
+  Audio.sfx('gunshot');
+
+  // recoil kick
+  state.pitch = clamp(state.pitch - 0.035, 0.05, 0.98);
 
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
+  const origin = camera.position.clone();
+  const far = origin.clone().addScaledVector(dir, 150);
 
-  const origin = new THREE.Vector3(state.player.x, state.player.y + 1.35, state.player.z).addScaledVector(dir, 0.85);
+  const ibex = ibexHerd.hitSegment(origin, far);
+  const bird = birds.hitSegment(origin, far);
+  const dIbex = ibex ? origin.distanceTo(ibex.group.position) : Infinity;
+  const dBird = bird ? origin.distanceTo(bird.group.position) : Infinity;
 
-  const mesh = new THREE.Group();
-  const shaft = new THREE.Mesh(arrowGeo, arrowMat);
-  const head = new THREE.Mesh(arrowHeadGeo, arrowHeadMat);
-  head.position.y = 0.45;
-  mesh.add(shaft, head);
-  mesh.position.copy(origin);
-  mesh.quaternion.setFromUnitVectors(UP, dir);
-  scene.add(mesh);
-
-  arrows.push({ mesh, vel: dir.clone().multiplyScalar(58), life: 5, stuck: false });
-}
-
-function updateArrows(dt) {
-  for (let i = arrows.length - 1; i >= 0; i--) {
-    const a = arrows[i];
-    if (!a.stuck) {
-      const prev = a.mesh.position.clone();
-      a.vel.y -= 22 * dt;
-      a.mesh.position.addScaledVector(a.vel, dt);
-      const len = a.vel.length();
-      if (len > 0.001) {
-        a.mesh.quaternion.setFromUnitVectors(UP, a.vel.clone().normalize());
+  let target = far;
+  let hitAnimal = null;
+  if (ibex && dIbex <= dBird) {
+    hitAnimal = { type: 'ibex', entity: ibex };
+    target = ibex.group.position.clone();
+    target.y += 1.05;
+  } else if (bird) {
+    hitAnimal = { type: 'bird', entity: bird };
+    target = bird.group.position.clone();
+  } else {
+    // ground intersection by marching along the ray
+    for (let d = 2; d < 150; d += 1.5) {
+      const p = origin.clone().addScaledVector(dir, d);
+      const ground = terrainHeight(p.x, p.z);
+      if (p.y <= ground) {
+        target = p;
+        target.y = ground + 0.05;
+        break;
       }
-
-      const p = a.mesh.position;
-
-      const ibex = ibexHerd.hitSegment(prev, p);
-      if (ibex) {
-        ibexHerd.kill(ibex);
-        state.kills.ibex++;
-        Audio.sfx('hit');
-        hud.toast('Ibex hit! Walk up to it and skin it.', 'good', 3800);
-        checkObjectives();
-        updateHUD(true);
-        scene.remove(a.mesh);
-        arrows.splice(i, 1);
-        saveGame();
-        continue;
-      }
-
-      const bird = birds.hitSegment(prev, p);
-      if (bird) {
-        birds.kill(bird);
-        state.kills.birds++;
-        state.inv.rawMeat += 1;
-        Audio.sfx('hit');
-        hud.toast('Bird down! +1 raw meat', 'good', 3200);
-        checkObjectives();
-        scene.remove(a.mesh);
-        arrows.splice(i, 1);
-        updateHUD(true);
-        saveGame();
-        continue;
-      }
-
-      if (p.y < terrainHeight(p.x, p.z) + 0.06) {
-        p.y = terrainHeight(p.x, p.z) + 0.06;
-        a.stuck = true;
-        a.life = 2.2;
-      }
-    } else {
-      a.life -= dt;
-    }
-
-    if (a.life <= 0) {
-      scene.remove(a.mesh);
-      arrows.splice(i, 1);
     }
   }
+
+  player.group.updateMatrixWorld(true);
+  const muzzle = muzzleFlash.getWorldPosition(new THREE.Vector3());
+  const tracer = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([muzzle, target]),
+    tracerMat.clone()
+  );
+  scene.add(tracer);
+  tracers.push({ mesh: tracer, life: 0.09 });
+
+  const impact = new THREE.Mesh(
+    new THREE.SphereGeometry(0.1, 8, 6),
+    new THREE.MeshBasicMaterial({
+      color: hitAnimal ? 0xff8b7a : 0xdfeaff,
+      transparent: true, opacity: 0.9, depthWrite: false,
+    })
+  );
+  impact.position.copy(target);
+  scene.add(impact);
+  impacts.push({ mesh: impact, life: 0.25 });
+
+  if (hitAnimal) {
+    Audio.sfx('hit');
+    if (hitAnimal.type === 'ibex') {
+      ibexHerd.kill(hitAnimal.entity);
+      state.kills.ibex++;
+      hud.toast('Ibex hit! Walk up to it and skin it.', 'good', 3800);
+    } else {
+      birds.kill(hitAnimal.entity);
+      state.kills.birds++;
+      state.inv.rawMeat += 1;
+      hud.toast('Bird down! +1 raw meat', 'good', 3200);
+    }
+    checkObjectives();
+    updateHUD(true);
+    saveGame();
+  }
+}
+
+function updateShots(dt) {
+  if (flashTimer > 0) {
+    flashTimer -= dt;
+    muzzleFlash.visible = flashTimer > 0;
+  }
+  for (let i = tracers.length - 1; i >= 0; i--) {
+    const t = tracers[i];
+    t.life -= dt;
+    t.mesh.material.opacity = Math.max(0, t.life / 0.09) * 0.9;
+    if (t.life <= 0) {
+      scene.remove(t.mesh);
+      t.mesh.geometry.dispose();
+      t.mesh.material.dispose();
+      tracers.splice(i, 1);
+    }
+  }
+  for (let i = impacts.length - 1; i >= 0; i--) {
+    const p = impacts[i];
+    p.life -= dt;
+    const k = Math.max(0, p.life / 0.25);
+    p.mesh.material.opacity = k * 0.9;
+    p.mesh.scale.setScalar(1 + (1 - k) * 2);
+    if (p.life <= 0) {
+      scene.remove(p.mesh);
+      p.mesh.geometry.dispose();
+      p.mesh.material.dispose();
+      impacts.splice(i, 1);
+    }
+  }
+}
+
+function reload() {
+  if (state.dead || state.inv.ammo >= 30 || state.inv.reserve <= 0) {
+    if (state.inv.reserve <= 0 && !state.dead) hud.toast('No reserve ammo left', 'warn', 2000);
+    return;
+  }
+  shotCooldown = 1.15;
+  Audio.sfx('reload');
+  hud.toast('Reloading…', 'info', 1200);
+  setTimeout(() => {
+    if (!state.started) return;
+    const take = Math.min(30 - state.inv.ammo, state.inv.reserve);
+    state.inv.ammo += take;
+    state.inv.reserve -= take;
+    hud.toast('Reloaded', 'good', 1600);
+    updateHUD(true);
+    saveGame();
+  }, 1100);
 }
 
 /* ---------------- interaction discovery ---------------- */
@@ -569,7 +644,7 @@ function updatePlayer(dt) {
     state.player.facing = angleLerp(state.player.facing, target, Math.min(1, dt * 11));
   }
   player.group.rotation.y = state.player.facing;
-  player.animate(dt, moving, canSprint, aimingPulse > 0 || arrowCooldown > 0.3);
+  player.animate(dt, moving, canSprint, aimingPulse > 0 || shotCooldown > 0.3);
 }
 
 function updateSurvival(dt, night) {
@@ -684,9 +759,9 @@ function tick() {
     birds.update(dt, elapsed);
     flock.update(dt, state.player, elapsed);
     farm.update(dt, state.season);
-    updateArrows(dt);
+    updateShots(dt);
 
-    arrowCooldown = Math.max(0, arrowCooldown - dt);
+    shotCooldown = Math.max(0, shotCooldown - dt);
     aimingPulse = Math.max(0, aimingPulse - dt);
 
     hudTimer += dt;
@@ -761,7 +836,7 @@ Promise.all(
 // expose a tiny debug handle for tweaking from the console
 window.__snowValley = {
   state, world, player, ibexHerd, birds, flock, farm,
-  saveGame, loadGame, startGame, shoot, interact, toggleSeason,
-  arrows,
+  saveGame, loadGame, startGame, shoot, interact, toggleSeason, reload,
+  get ammo() { return state.inv.ammo; },
   get models() { return loadedModels; },
 };

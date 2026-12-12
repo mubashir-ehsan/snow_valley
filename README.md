@@ -32,8 +32,8 @@ A local server is required because the game uses ES modules (`file://` will not 
 | Feature | How |
 |---|---|
 | Explore the valley | `W A S D` to move, mouse to look, `Shift` to sprint, `Space` to jump |
-| Hunt ibex | Ibex roam the mountain slopes. Aim with the crosshair and left-click to shoot an arrow. When one drops, walk up and press `E` to skin it (+2 raw meat, +1 pelt). |
-| Hunt birds | Birds circle above the village. Shoot one for +1 raw meat. Arrows use continuous collision, so hits register even at low frame rates. |
+| Hunt ibex | Ibex roam the mountain slopes. Aim with the crosshair and left-click to fire the scoped rifle; press `R` to reload. When one drops, walk up and press `E` to skin it (+2 raw meat, +1 pelt). |
+| Hunt birds | Birds circle above the village. Shoot one for +1 raw meat. Hitscan fire with a tracer and impact puff registers reliably at any frame rate. |
 | Cook & eat | Raw meat can be cooked on the campfire (`E` nearby, up to 2 at a time). Press `F` to eat cooked meat, grain, or (riskily) raw meat. |
 | Farm in summer | Press `T` to switch from winter to summer. Walk to the field plots east of the village and press `E` to plant wheat (1 seed). It ripens in ~42 seconds — press `E` again to harvest (+3 grain, +1 seed). Fields are frozen in winter. |
 | Shepherd the flock | Five sheep live in the pen west of the village. Press `G` and they follow you for 30 seconds. Press `E` near one to shear it (+2 wool); wool regrows after ~70 seconds. |
@@ -46,16 +46,23 @@ A local server is required because the game uses ES modules (`file://` will not 
 |---|---|
 | `W A S D` | Move |
 | Mouse | Look around |
-| Left click | Shoot bow |
+| Left click | Fire rifle |
 | `Shift` | Sprint |
 | `Space` | Jump |
 | `E` | Interact (cook, plant, harvest, skin, shear) |
 | `F` | Eat |
 | `T` | Toggle winter / summer |
 | `G` | Call the flock |
+| `R` | Reload rifle |
 | `H` | Help panel |
 | `M` | Mute / unmute |
 | `Esc` | Release mouse / pause |
+
+## Visuals & combat
+
+- The survivor is a detailed Blender model with a fur-trimmed parka, beard, backpack, gloves and a **scoped rifle**.
+- PBR materials (metallic scope, wood stock, rough fabric) plus ACES tone mapping, bump-mapped terrain, soft contact shadows, round snowflakes and softened sun shadows give a more realistic look.
+- The rifle uses hitscan fire with a tracer line, muzzle flash, recoil and impact puff. Magazine holds 30 rounds; press `R` to reload from reserve ammo.
 
 ## Blender 3D models
 

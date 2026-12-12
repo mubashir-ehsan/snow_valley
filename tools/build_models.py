@@ -137,46 +137,80 @@ def export(filename):
 
 # ---------------------------------------------------------------- survivor
 def build_survivor():
+    """Detailed winter survivor with a scoped rifle (Blender -Y = game forward)."""
     clear()
-    coat = mat("Coat", "#b8452f", 0.85)
-    coat_dark = mat("CoatDark", "#8f3222", 0.9)
-    pants = mat("Pants", "#333c4d", 0.95)
-    boots = mat("Boots", "#2a2018", 0.95)
-    skin = mat("Skin", "#e7b489", 0.8)
-    hat = mat("Hat", "#d94f3d", 0.9)
-    scarf = mat("Scarf", "#f0c05a", 0.9)
-    pack = mat("Pack", "#5b4a36", 0.95)
-    wood = mat("Bow", "#6b4a2c", 0.85)
+    coat = mat("Coat", "#9c3f30", 0.82)
+    coat_dark = mat("CoatDark", "#6f2c22", 0.9)
+    fur = mat("FurTrim", "#e7ddc8", 1.0)
+    pants = mat("Pants", "#2c3442", 0.95)
+    boots = mat("Boots", "#1f1913", 0.9)
+    skin = mat("Skin", "#d9a77e", 0.75)
+    hat = mat("Hat", "#a83c30", 0.92)
+    scarf = mat("Scarf", "#c9a14a", 0.9)
+    pack = mat("Pack", "#4b3b2a", 0.95)
+    leather = mat("Leather", "#6b4a2c", 0.85)
+    metal = mat("Metal", "#33383d", 0.35, metallic=0.75)
+    wood = mat("Wood", "#5b3a22", 0.8)
+    glass = mat("ScopeGlass", "#16242c", 0.2, metallic=0.4)
+    glove = mat("Glove", "#2b2118", 0.9)
 
     parts = []
-    for sx in (-0.17, 0.17):
-        parts.append(box("leg", (sx, 0, 0.42), (0.25, 0.26, 0.84), pants))
-        parts.append(box("boot", (sx, -0.06, 0.09), (0.24, 0.36, 0.18), boots))
-    parts.append(sphere("torso", (0, 0, 1.29), 1, coat, (0.35, 0.28, 0.56)))
-    parts.append(cylinder("belt", (0, 0, 1.03), 0.34, 0.34, 0.12, boots))
-    for sx in (-0.4, 0.4):
-        parts.append(cylinder("arm", (sx, 0, 1.32), 0.105, 0.09, 0.6, coat_dark))
-        parts.append(sphere("mitt", (sx, 0, 0.99), 0.115, boots))
-    parts.append(sphere("head", (0, -0.02, 1.92), 0.225, skin))
-    parts.append(sphere("nose", (0, -0.22, 1.9), 0.045, skin))
-    for sx in (-0.075, 0.075):
-        parts.append(sphere("eye", (sx, -0.205, 1.96), 0.022, mat("Eye", "#1a1410", 0.5), segments=8, rings=6))
-    parts.append(sphere("beanie", (0, 0, 2.05), 0.235, hat, (1, 1, 0.8)))
-    parts.append(cylinder("brim", (0, 0, 1.99), 0.24, 0.24, 0.09, hat))
-    parts.append(sphere("pom", (0, 0, 2.25), 0.07, mat("Pom", "#f6f2ea", 0.95), segments=8, rings=6))
-    parts.append(torus("scarf", (0, 0, 1.73), 0.21, 0.07, scarf))
-    parts.append(box("backpack", (0, 0.32, 1.35), (0.42, 0.24, 0.5), pack))
-    parts.append(cylinder("roll", (0, 0.33, 1.64), 0.11, 0.11, 0.42, mat("Roll", "#8c6b47", 0.95), rot=(0, math.pi / 2, 0)))
-    parts.append(cylinder("quiver", (-0.3, -0.26, 1.36), 0.09, 0.075, 0.55, pack, rot=(0, 0, 0.3)))
 
-    # bow: curve bulging toward -Y (game forward +Z)
-    parts.append(curve_tube("bow", [
-        Vector((0.46, 0.35, 0.85)),
-        Vector((0.46, 0.05, 1.3)),
-        Vector((0.46, 0.35, 1.75)),
-    ], 0.024, wood))
-    parts.append(cylinder("bowstring", (0.46, 0.35, 1.3), 0.008, 0.008, 0.9,
-                          mat("String", "#e8e0d0", 0.6), vertices=6))
+    # legs / boots
+    for sx in (-0.17, 0.17):
+        parts.append(box("leg", (sx, 0, 0.45), (0.22, 0.25, 0.82), pants))
+        parts.append(box("kneepad", (sx, -0.14, 0.5), (0.2, 0.06, 0.2), leather))
+        parts.append(box("boot", (sx, -0.06, 0.11), (0.24, 0.38, 0.22), boots))
+        parts.append(box("bootsole", (sx, -0.06, 0.025), (0.26, 0.4, 0.05), metal))
+
+    # torso / parka
+    parts.append(sphere("torso", (0, 0, 1.3), 1, coat, (0.36, 0.28, 0.55)))
+    parts.append(cylinder("coatskirt", (0, 0, 0.99), 0.34, 0.38, 0.26, coat_dark))
+    parts.append(cylinder("belt", (0, 0, 0.99), 0.35, 0.35, 0.08, boots))
+    parts.append(box("zipper", (0, -0.285, 1.3), (0.025, 0.02, 0.7), metal))
+    for sx in (-0.19, 0.19):
+        parts.append(box("pocket", (sx, -0.28, 1.16), (0.15, 0.04, 0.19), coat_dark))
+
+    # arms / cuffs / gloves
+    for sx in (-0.4, 0.4):
+        parts.append(cylinder("sleeve", (sx, 0, 1.34), 0.115, 0.1, 0.62, coat))
+        parts.append(cylinder("cuff", (sx, 0, 1.04), 0.125, 0.125, 0.13, fur))
+        parts.append(sphere("glove", (sx, -0.02, 0.92), 0.12, glove))
+
+    # head / hood / face
+    parts.append(sphere("head", (0, -0.02, 1.92), 0.225, skin))
+    parts.append(sphere("nose", (0, -0.225, 1.9), 0.045, skin))
+    for sx in (-0.075, 0.075):
+        parts.append(sphere("eye", (sx, -0.205, 1.965), 0.023, mat("Eye", "#1a1410", 0.5), segments=8, rings=6))
+        parts.append(box("brow", (sx, -0.2, 2.0), (0.09, 0.02, 0.025), boots))
+    parts.append(sphere("beard", (0, -0.11, 1.82), 0.2, mat("Beard", "#4a3427", 1.0), (1, 0.75, 0.55), segments=12, rings=8))
+    parts.append(sphere("hood", (0, 0.1, 1.94), 1, coat_dark, (0.29, 0.27, 0.3)))
+    parts.append(torus("hoodfur", (0, -0.1, 1.95), 0.23, 0.055, fur, rot=(math.pi / 2, 0, 0)))
+    parts.append(sphere("beanie", (0, 0, 2.08), 0.235, hat, (1, 1, 0.75)))
+    parts.append(cylinder("brim", (0, 0, 2.02), 0.24, 0.24, 0.09, hat))
+    parts.append(sphere("pom", (0, 0, 2.26), 0.075, fur, segments=8, rings=6))
+    parts.append(torus("scarf", (0, 0, 1.73), 0.2, 0.07, scarf))
+
+    # backpack and gear
+    parts.append(box("backpack", (0, 0.34, 1.36), (0.44, 0.26, 0.52), pack))
+    parts.append(cylinder("bedroll", (0, 0.35, 1.67), 0.11, 0.11, 0.46, mat("Bedroll", "#8c6b47", 0.95), rot=(0, math.pi / 2, 0)))
+    parts.append(box("pouch", (-0.27, 0.34, 1.22), (0.12, 0.2, 0.22), leather))
+    for sx in (-0.18, 0.18):
+        parts.append(box("strap", (sx, -0.28, 1.5), (0.05, 0.03, 0.62), leather))
+
+    # scoped rifle, pointing toward -Y (game +Z)
+    parts.append(box("receiver", (0.44, 0.0, 1.45), (0.12, 0.5, 0.14), metal))
+    parts.append(cylinder("barrel", (0.44, -0.6, 1.47), 0.028, 0.028, 0.8, metal, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(cylinder("muzzle", (0.44, -1.0, 1.47), 0.042, 0.042, 0.12, metal, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(box("stock", (0.44, 0.42, 1.4), (0.1, 0.42, 0.16), wood))
+    parts.append(box("magazine", (0.44, -0.02, 1.25), (0.1, 0.14, 0.24), metal))
+    parts.append(cylinder("scope", (0.44, 0.0, 1.6), 0.05, 0.05, 0.32, metal, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(cylinder("lens", (0.44, -0.17, 1.6), 0.045, 0.045, 0.02, glass, rot=(math.pi / 2, 0, 0), vertices=10))
+    for sy in (-0.12, 0.12):
+        parts.append(box("scopering", (0.44, sy, 1.56), (0.11, 0.03, 0.1), metal))
+    parts.append(box("trigger", (0.44, 0.17, 1.36), (0.03, 0.1, 0.03), metal))
+    parts.append(sphere("riflegrip", (0.44, 0.06, 1.42), 0.1, glove, segments=10, rings=8))
+
     join(parts, "Survivor")
     export("survivor.glb")
 

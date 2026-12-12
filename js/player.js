@@ -125,6 +125,23 @@ export function createPlayer(scene) {
   quiver.rotation.z = 0.34;
   body.add(quiver);
 
+  // soft contact shadow so the character is grounded even in flat light
+  const shadowCanvas = document.createElement('canvas');
+  shadowCanvas.width = shadowCanvas.height = 64;
+  const sctx = shadowCanvas.getContext('2d');
+  const grad = sctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+  grad.addColorStop(0, 'rgba(0,0,0,0.42)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 64, 64);
+  const contact = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 1.1),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false, opacity: 0.75 })
+  );
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.y = 0.02;
+  root.add(contact);
+
   root.scale.setScalar(0.95);
   scene.add(root);
 

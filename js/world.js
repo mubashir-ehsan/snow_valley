@@ -77,6 +77,7 @@ export function buildWorld(scene) {
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 420;
   sun.shadow.bias = -0.0004;
+  sun.shadow.radius = 2;
   scene.add(sun);
   scene.add(sun.target);
 
@@ -131,10 +132,35 @@ export function buildWorld(scene) {
   }
 
   geo.setAttribute('color', new THREE.BufferAttribute(winterCols.slice(), 3));
+  // subtle procedural detail used as a bump map so snow/rock/grass are not flat
+  function makeTerrainDetailTexture() {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const image = ctx.createImageData(size, size);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const n = fbm(x * 0.06, y * 0.06, 4);
+        const v = Math.floor(70 + n * 160);
+        const i = (y * size + x) * 4;
+        image.data[i] = image.data[i + 1] = image.data[i + 2] = v;
+        image.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(48, 48);
+    return tex;
+  }
+
   const terrainMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    roughness: 0.96,
+    roughness: 0.92,
     metalness: 0.0,
+    bumpMap: makeTerrainDetailTexture(),
+    bumpScale: 0.05,
   });
   const terrain = new THREE.Mesh(geo, terrainMat);
   terrain.receiveShadow = true;
@@ -467,13 +493,27 @@ export function buildWorld(scene) {
     snowSpeed[i] = rand(1.4, 3.6);
   }
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  // soft round snowflake sprite (default Points are square)
+  const flakeCanvas = document.createElement('canvas');
+  flakeCanvas.width = flakeCanvas.height = 32;
+  const fctx = flakeCanvas.getContext('2d');
+  const fgrad = fctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+  fgrad.addColorStop(0, 'rgba(255,255,255,1)');
+  fgrad.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+  fgrad.addColorStop(1, 'rgba(255,255,255,0)');
+  fctx.fillStyle = fgrad;
+  fctx.fillRect(0, 0, 32, 32);
+  const flakeTexture = new THREE.CanvasTexture(flakeCanvas);
+
   const snowPoints = new THREE.Points(
     snowGeo,
     new THREE.PointsMaterial({
       color: 0xffffff,
+      map: flakeTexture,
       size: 0.28,
       transparent: true,
       opacity: 0.85,
+      alphaTest: 0.02,
       depthWrite: false,
       sizeAttenuation: true,
     })
@@ -622,13 +662,63 @@ export function buildWorld(scene) {
       trunkMesh.visible = false;
       foliageMesh.visible = false;
       snowMesh.visible = false;
-      for (const t of trees) {
-        const clone = models.pine.clone(true);
-        clone.position.set(t.x, terrainHeight(t.x, t.z), t.z);
-        clone.rotation.y = t.r;
-        clone.scale.setScalar(t.s);
-        scene.add(clone);
-        prep(clone);
+
+      // Build instanced meshes from the Blender GLB primitives so hundreds of
+      // trees cost only a few draw calls instead of hundreds.
+      const pineRoot = models.pine;
+      const bodyRoot = pineRoot.getObjectByName('PineBody') || pineRoot;
+      const snowRoot = pineRoot.getObjectByName('Snow') || pineRoot;
+      const bodyParts = [];
+      bodyRoot.traverse((o) => { if (o.isMesh && !String(o.name).includes('Snow')) bodyParts.push(o); });
+      const snowParts = [];
+      snowRoot.traverse((o) => { if (o.isMesh && String(o.name).includes('Snow')) snowParts.push(o); });
+
+      if (bodyParts.length) {
+        const dummy = new THREE.Object3D();
+        for (const part of bodyParts) {
+          const inst = new THREE.InstancedMesh(part.geometry, part.material, trees.length);
+          inst.castShadow = true;
+          inst.receiveShadow = true;
+          trees.forEach((t, i) => {
+            dummy.position.set(t.x, terrainHeight(t.x, t.z), t.z);
+            dummy.rotation.set(0, t.r, 0);
+            dummy.scale.setScalar(t.s);
+            dummy.updateMatrix();
+            inst.setMatrixAt(i, dummy.matrix);
+          });
+          inst.instanceMatrix.needsUpdate = true;
+          scene.add(inst);
+        }
+      }
+
+      if (snowParts.length) {
+        const dummy = new THREE.Object3D();
+        for (const part of snowParts) {
+          const inst = new THREE.InstancedMesh(part.geometry, part.material, trees.length);
+          trees.forEach((t, i) => {
+            dummy.position.set(t.x, terrainHeight(t.x, t.z), t.z);
+            dummy.rotation.set(0, t.r, 0);
+            dummy.scale.setScalar(t.s);
+            dummy.updateMatrix();
+            inst.setMatrixAt(i, dummy.matrix);
+          });
+          inst.instanceMatrix.needsUpdate = true;
+          scene.add(inst);
+          glbSnow.push(inst);
+          inst.visible = season === 'winter';
+        }
+      }
+
+      if (!bodyParts.length && !snowParts.length) {
+        // Fallback: plain clones if the GLB structure is unexpected.
+        for (const t of trees) {
+          const clone = pineRoot.clone(true);
+          clone.position.set(t.x, terrainHeight(t.x, t.z), t.z);
+          clone.rotation.y = t.r;
+          clone.scale.setScalar(t.s);
+          scene.add(clone);
+          prep(clone);
+        }
       }
     }
   }

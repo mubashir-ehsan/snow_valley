@@ -28,6 +28,7 @@ export class HUD {
       toasts: document.getElementById('toasts'),
       minimap: document.getElementById('minimap'),
       inv: {
+        ammo: document.getElementById('inv-ammo'),
         rawMeat: document.getElementById('inv-raw'),
         cookedMeat: document.getElementById('inv-cooked'),
         grain: document.getElementById('inv-grain'),
@@ -70,6 +71,10 @@ export class HUD {
 
   updateInventory(inv) {
     for (const key of Object.keys(this.el.inv)) {
+      if (key === 'ammo') {
+        this.el.inv.ammo.textContent = `${inv.ammo ?? 0}/${inv.reserve ?? 0}`;
+        continue;
+      }
       this.el.inv[key].textContent = inv[key] ?? 0;
     }
   }

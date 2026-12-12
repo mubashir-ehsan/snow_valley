@@ -93,6 +93,15 @@ function noise({ dur = 0.15, type = 'bandpass', freq = 900, q = 1, gain = 0.18, 
 export function sfx(name) {
   if (!ctx || muted) return;
   switch (name) {
+    case 'gunshot':
+      noise({ dur: 0.12, type: 'highpass', freq: 1800, q: 0.7, gain: 0.32 });
+      noise({ dur: 0.35, type: 'lowpass', freq: 280, gain: 0.26 });
+      tone({ from: 120, to: 42, dur: 0.3, type: 'sawtooth', gain: 0.18 });
+      break;
+    case 'reload':
+      noise({ dur: 0.06, type: 'bandpass', freq: 1200, gain: 0.12 });
+      noise({ dur: 0.06, type: 'bandpass', freq: 900, gain: 0.1, delay: 0.55 });
+      break;
     case 'shoot':
       noise({ dur: 0.09, type: 'bandpass', freq: 1400, q: 0.8, gain: 0.22 });
       tone({ from: 700, to: 240, dur: 0.16, type: 'triangle', gain: 0.1 });
