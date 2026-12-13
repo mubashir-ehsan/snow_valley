@@ -4,6 +4,13 @@ A playable 3D solo survival game set in a snowbound mountain village. Third-pers
 
 Built with Three.js (vendored locally), plain JavaScript modules and CSS. Inspired by the snow-covered Hunza-style valley in the photos you supplied (those images are **not** bundled in this repo).
 
+## Description
+
+Snow Valley is a solo, third-person 3D survival game set in a snowbound mountain village inspired by the Hunza valley. You explore a winter village, keep your hunger and warmth alive, hunt ibex on the slopes and birds overhead, then switch to summer to plant and harvest wheat. A flock of sheep can be called and sheared for wool.
+
+The game also includes a PUBG-style soldier with a freely aimed scoped rifle, aim-down-sights zoom, target locking, sit/prone stances with stealth hunting, a day/night cycle, objectives, an inventory, a minimap and automatic local saving. It runs entirely in the browser with no backend or database.
+
+
 ## Mobile
 
 On phones/tablets, touch controls appear automatically: a virtual joystick for movement, drag the right side of the screen to look/aim, and buttons for **FIRE**, **SCOPE**, **TARGET**, **RELOAD**, **JUMP**, **USE**, **SIT** and **LIE**. Hold FIRE for repeated shots.
@@ -123,6 +130,25 @@ snow-valley/
 ├── start.sh            one-command static server
 └── README.md
 ```
+
+## Tools Used
+
+| Purpose | Tool / technology |
+|---|---|
+| Game platform | HTML5, CSS3, JavaScript ES modules |
+| 3D engine / rendering | Three.js r160, WebGL, shaders, instanced meshes |
+| 3D modelling | Blender 4.5.17 (headless Python/bpy scripts) |
+| Model format | glTF / GLB, loaded with GLTFLoader |
+| Audio | Web Audio API (procedurally synthesized SFX, no audio files) |
+| UI / HUD | HTML + CSS (glass panels, scope overlay, toasts), Canvas 2D minimap |
+| Textures | Procedural Canvas textures (snow sprite, terrain bump map) |
+| Saving | Browser `localStorage` |
+| Local server | Python `http.server` (`./start.sh`) |
+| Hosting / CI | GitHub, GitHub Pages, GitHub Actions |
+| Version control | Git / GitHub |
+| Blender automation from chat | Local MCP bridge (Python socket + stdio MCP server) |
+
+No game engine such as Unity or Unreal is used, and there is no server-side database.
 
 ## Notes
 
