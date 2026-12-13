@@ -147,10 +147,14 @@ export function createPlayer(scene) {
 
   let phase = 0;
   let aimT = 0;
+  let stance = "stand";
 
   return {
     group: root,
+    body,
     bow,
+    setStance(value) { stance = value; },
+    get stance() { return stance; },
     applyModel(model) {
       body.children.forEach((c) => (c.visible = false));
       const clone = model.clone(true);
@@ -163,10 +167,11 @@ export function createPlayer(scene) {
       body.add(clone);
     },
     animate(dt, moving, running = false, aiming = false) {
+      const canMove = stance === "stand" || stance === "lie";
       const speedFactor = running ? 1.7 : 1;
-      if (moving) phase += dt * 9.5 * speedFactor;
+      if (moving && canMove) phase += dt * 9.5 * (stance === "lie" ? 0.35 : speedFactor);
 
-      const swing = moving ? Math.sin(phase) * (running ? 0.85 : 0.6) : 0;
+      const swing = moving && canMove ? Math.sin(phase) * (running ? 0.85 : 0.6) : 0;
       legL.rotation.x = swing;
       legR.rotation.x = -swing;
       armL.rotation.x = -swing * 0.75;
@@ -174,8 +179,17 @@ export function createPlayer(scene) {
 
       // idle breathing
       const breathe = Math.sin(performance.now() * 0.0016) * 0.012;
-      body.position.y = moving ? Math.abs(Math.sin(phase)) * 0.055 : breathe;
-      body.rotation.z = moving ? Math.sin(phase) * 0.025 : 0;
+
+      if (stance === "sit") {
+        body.position.set(0, -0.42 + breathe * 0.2, 0);
+        body.rotation.set(-0.12, 0, 0);
+      } else if (stance === "lie") {
+        body.position.set(0, 0.16, 0.32);
+        body.rotation.set(-Math.PI / 2 + 0.04, 0, 0);
+      } else {
+        body.position.set(0, moving ? Math.abs(Math.sin(phase)) * 0.055 : breathe, 0);
+        body.rotation.set(0, 0, moving ? Math.sin(phase) * 0.025 : 0);
+      }
 
       // draw the bow forward while aiming
       aimT += ((aiming ? 1 : 0) - aimT) * Math.min(1, dt * 10);

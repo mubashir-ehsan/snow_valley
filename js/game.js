@@ -54,10 +54,11 @@ function defaultState() {
     sheared: 0,
     cooked: 0,
     objectives: { hunt: false, bird: false, cook: false, plant: false, harvest: false, shear: false },
-    player: { x: 0, y: 0, z: 16, facing: Math.PI },
+    player: { x: 0, y: 0, z: 16, facing: Math.PI, stance: 'stand' },
   };
 }
 const state = defaultState();
+let stance = 'stand';
 state.player.y = terrainHeight(state.player.x, state.player.z);
 
 player.group.position.set(state.player.x, state.player.y, state.player.z);
@@ -65,13 +66,13 @@ player.group.rotation.y = state.player.facing;
 
 /* camera framing for the start screen */
 function placeCamera(snap = true) {
-  const dist = 6.4;
+  const dist = stance === 'lie' ? 4.6 : stance === 'sit' ? 5.4 : 6.4;
   const cp = Math.cos(state.pitch);
   const tx = state.player.x + Math.sin(state.yaw) * dist * cp;
   const tz = state.player.z + Math.cos(state.yaw) * dist * cp;
   const ty = state.player.y + 1.6 + Math.sin(state.pitch) * dist;
   if (snap) camera.position.set(tx, ty, tz);
-  camera.lookAt(state.player.x, state.player.y + 1.45, state.player.z);
+  camera.lookAt(state.player.x, state.player.y + (stance === 'lie' ? 0.4 : stance === 'sit' ? 0.95 : 1.45), state.player.z);
 }
 placeCamera();
 
@@ -113,6 +114,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyT') toggleSeason();
   if (e.code === 'KeyG') callFlock();
   if (e.code === 'KeyR') reload();
+  if (e.code === 'KeyC') setStance(stance === 'sit' ? 'stand' : 'sit');
+  if (e.code === 'KeyZ') setStance(stance === 'lie' ? 'stand' : 'lie');
   if (e.code === 'KeyH') helpPanel.classList.toggle('hidden');
   if (e.code === 'KeyM') {
     const m = Audio.toggleMute();
@@ -263,6 +266,17 @@ setInterval(() => {
   if (state.started && !state.paused) saveGame();
 }, 20000);
 
+/* ---------------- stances ---------------- */
+function setStance(next) {
+  stance = next;
+  player.setStance(next);
+  state.player.stance = next;
+  if (next === 'sit') hud.toast('Sitting — quieter, easier to aim.', 'info', 1800);
+  else if (next === 'lie') hud.toast('Prone — low profile, animals notice you later.', 'info', 2000);
+  else hud.toast('Standing.', 'info', 1200);
+  updateHUD(true);
+}
+
 /* ---------------- actions ---------------- */
 let currentInteraction = null;
 
@@ -387,7 +401,7 @@ flashCone.position.z = 0.15;
 muzzleFlash.add(flashCore, flashCone);
 muzzleFlash.position.set(0.12, 1.3, 1.08);
 muzzleFlash.visible = false;
-player.group.add(muzzleFlash);
+player.body.add(muzzleFlash);
 
 const tracerMat = new THREE.LineBasicMaterial({
   color: 0xffdca8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false,
@@ -587,9 +601,9 @@ function updatePlayer(dt) {
   }
 
   const moving = dx !== 0 || dz !== 0;
-  const wantSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && moving;
+  const wantSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && moving && stance === 'stand';
   const canSprint = wantSprint && state.stats.stamina > 2;
-  const speed = canSprint ? 7.4 : 4.4;
+  const speed = stance === 'sit' ? 0 : stance === 'lie' ? 1.8 : canSprint ? 7.4 : 4.4;
 
   if (canSprint) state.stats.stamina = clamp(state.stats.stamina - 17 * dt, 0, 100);
   else state.stats.stamina = clamp(state.stats.stamina + 13 * dt, 0, 100);
@@ -622,7 +636,7 @@ function updatePlayer(dt) {
   state.player.z = nz;
 
   const ground = terrainHeight(nx, nz);
-  if (grounded && jumpQueued && !state.dead) {
+  if (grounded && jumpQueued && !state.dead && stance === 'stand') {
     vy = 6.4;
     grounded = false;
   }
@@ -694,11 +708,11 @@ function respawn() {
 }
 
 function updateCamera(dt) {
-  const dist = 6.4;
+  const dist = stance === 'lie' ? 4.6 : stance === 'sit' ? 5.4 : 6.4;
   const cp = Math.cos(state.pitch);
   const targetX = state.player.x + Math.sin(state.yaw) * dist * cp;
   const targetZ = state.player.z + Math.cos(state.yaw) * dist * cp;
-  let targetY = state.player.y + 1.6 + Math.sin(state.pitch) * dist;
+  let targetY = state.player.y + (stance === 'lie' ? 0.55 : stance === 'sit' ? 1.05 : 1.6) + Math.sin(state.pitch) * dist;
   const minY = terrainHeight(targetX, targetZ) + 0.7;
   if (targetY < minY) targetY = minY;
 
@@ -706,7 +720,7 @@ function updateCamera(dt) {
   camera.position.x += (targetX - camera.position.x) * k;
   camera.position.y += (targetY - camera.position.y) * k;
   camera.position.z += (targetZ - camera.position.z) * k;
-  camera.lookAt(state.player.x, state.player.y + 1.45, state.player.z);
+  camera.lookAt(state.player.x, state.player.y + (stance === 'lie' ? 0.4 : stance === 'sit' ? 0.95 : 1.45), state.player.z);
 }
 
 function updateHUD(force = false) {
@@ -838,5 +852,6 @@ window.__snowValley = {
   state, world, player, ibexHerd, birds, flock, farm,
   saveGame, loadGame, startGame, shoot, interact, toggleSeason, reload,
   get ammo() { return state.inv.ammo; },
+  setStance,
   get models() { return loadedModels; },
 };

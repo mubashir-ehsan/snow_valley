@@ -34,6 +34,7 @@ A local server is required because the game uses ES modules (`file://` will not 
 | Explore the valley | `W A S D` to move, mouse to look, `Shift` to sprint, `Space` to jump |
 | Hunt ibex | Ibex roam the mountain slopes. Aim with the crosshair and left-click to fire the scoped rifle; press `R` to reload. When one drops, walk up and press `E` to skin it (+2 raw meat, +1 pelt). |
 | Hunt birds | Birds circle above the village. Shoot one for +1 raw meat. Hitscan fire with a tracer and impact puff registers reliably at any frame rate. |
+| Sit / lie down | Press `C` to sit or `Z` to lie prone. Prone movement is a slow crawl, but ibex only flee within 9m instead of 22m — much easier to hunt. You can shoot from both stances. |
 | Cook & eat | Raw meat can be cooked on the campfire (`E` nearby, up to 2 at a time). Press `F` to eat cooked meat, grain, or (riskily) raw meat. |
 | Farm in summer | Press `T` to switch from winter to summer. Walk to the field plots east of the village and press `E` to plant wheat (1 seed). It ripens in ~42 seconds — press `E` again to harvest (+3 grain, +1 seed). Fields are frozen in winter. |
 | Shepherd the flock | Five sheep live in the pen west of the village. Press `G` and they follow you for 30 seconds. Press `E` near one to shear it (+2 wool); wool regrows after ~70 seconds. |
@@ -54,6 +55,8 @@ A local server is required because the game uses ES modules (`file://` will not 
 | `T` | Toggle winter / summer |
 | `G` | Call the flock |
 | `R` | Reload rifle |
+| `C` | Sit / stand |
+| `Z` | Lie down / stand |
 | `H` | Help panel |
 | `M` | Mute / unmute |
 | `Esc` | Release mouse / pause |

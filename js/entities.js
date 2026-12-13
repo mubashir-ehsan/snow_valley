@@ -161,9 +161,11 @@ export function createIbexHerd(scene, world, count = 5) {
 
         const px = ibex.group.position.x;
         const pz = ibex.group.position.z;
+        const stealth = player.stance === 'lie' || player.stance === 'sit';
+        const fleeDistance = stealth ? 9 : 22;
         const distP = Math.hypot(px - player.x, pz - player.z);
-        const fleeing = distP < 22;
-        const speed = fleeing ? 5.2 : 1.1;
+        const fleeing = distP < fleeDistance;
+        const speed = fleeing ? 5.2 : stealth ? 0.6 : 1.1;
 
         let heading = ibex.heading;
         if (fleeing) {
