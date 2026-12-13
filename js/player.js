@@ -5,14 +5,14 @@ export function createPlayer(scene) {
   const body = new THREE.Group();
   root.add(body);
 
-  const coatMat = new THREE.MeshStandardMaterial({ color: 0xb8452f, roughness: 0.9 });
-  const coatDark = new THREE.MeshStandardMaterial({ color: 0x8f3222, roughness: 0.95 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x333c4d, roughness: 1 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x2a2018, roughness: 1 });
+  const coatMat = new THREE.MeshStandardMaterial({ color: 0x3e4a35, roughness: 0.9 });
+  const coatDark = new THREE.MeshStandardMaterial({ color: 0x556044, roughness: 0.95 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x565b40, roughness: 1 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x2e241b, roughness: 1 });
   const skinMat = new THREE.MeshStandardMaterial({ color: 0xe7b489, roughness: 0.8 });
-  const hatMat = new THREE.MeshStandardMaterial({ color: 0xd94f3d, roughness: 0.95 });
-  const scarfMat = new THREE.MeshStandardMaterial({ color: 0xf0c05a, roughness: 0.9 });
-  const packMat = new THREE.MeshStandardMaterial({ color: 0x5b4a36, roughness: 1 });
+  const hatMat = new THREE.MeshStandardMaterial({ color: 0x4b5a3b, roughness: 0.9 });
+  const scarfMat = new THREE.MeshStandardMaterial({ color: 0x2b3029, roughness: 0.9 });
+  const packMat = new THREE.MeshStandardMaterial({ color: 0x56583b, roughness: 1 });
   const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.9 });
 
   const cast = (m) => {
@@ -85,11 +85,16 @@ export function createPlayer(scene) {
   pom.position.y = 2.22;
   body.add(pom);
 
-  // scarf
-  const scarf = cast(new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.07, 6, 12), scarfMat));
-  scarf.position.y = 1.73;
-  scarf.rotation.x = Math.PI / 2;
-  body.add(scarf);
+  // face mask + vest front panel
+  const mask = cast(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.15, 0.05), scarfMat));
+  mask.position.set(0, 1.82, 0.21);
+  body.add(mask);
+  const vestFront = cast(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.06), coatDark));
+  vestFront.position.set(0, 1.28, 0.32);
+  body.add(vestFront);
+  const helmetBrim = cast(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.1), new THREE.MeshStandardMaterial({ color: 0x35422c, roughness: 0.9 })));
+  helmetBrim.position.set(0, 1.97, 0.2);
+  body.add(helmetBrim);
 
   // backpack
   const pack = cast(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.24), packMat));

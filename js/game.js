@@ -867,12 +867,12 @@ tick();
 
 /* ---------------- high-detail Blender models (loaded async) ---------------- */
 const MODEL_URLS = {
-  survivor: 'assets/models/survivor.glb',
-  ibex: 'assets/models/ibex.glb',
-  sheep: 'assets/models/sheep.glb',
-  bird: 'assets/models/bird.glb',
-  pine: 'assets/models/pine.glb',
-  house: 'assets/models/house.glb',
+  survivor: 'assets/models/survivor.glb?v=9',
+  ibex: 'assets/models/ibex.glb?v=9',
+  sheep: 'assets/models/sheep.glb?v=9',
+  bird: 'assets/models/bird.glb?v=9',
+  pine: 'assets/models/pine.glb?v=9',
+  house: 'assets/models/house.glb?v=9',
 };
 
 let loadedModels = {};
