@@ -385,7 +385,7 @@ const flashCone = new THREE.Mesh(
 flashCone.rotation.x = -Math.PI / 2;
 flashCone.position.z = 0.15;
 muzzleFlash.add(flashCore, flashCone);
-muzzleFlash.position.set(-0.5, 1.36, 0.88);
+muzzleFlash.position.set(0.12, 1.3, 1.08);
 muzzleFlash.visible = false;
 player.group.add(muzzleFlash);
 
