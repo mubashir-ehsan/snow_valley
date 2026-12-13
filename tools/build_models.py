@@ -137,79 +137,104 @@ def export(filename):
 
 # ---------------------------------------------------------------- survivor
 def build_survivor():
-    """Detailed winter survivor with a scoped rifle (Blender -Y = game forward)."""
+    """Stylised chibi explorer: messy hair, big eyes, red hoodie, cargo pants,
+    backpack, shoulder axe and a compact rifle kept for the shooting mechanic."""
     clear()
-    coat = mat("Coat", "#9c3f30", 0.82)
-    coat_dark = mat("CoatDark", "#6f2c22", 0.9)
-    fur = mat("FurTrim", "#e7ddc8", 1.0)
-    pants = mat("Pants", "#2c3442", 0.95)
-    boots = mat("Boots", "#1f1913", 0.9)
-    skin = mat("Skin", "#d9a77e", 0.75)
-    hat = mat("Hat", "#a83c30", 0.92)
-    scarf = mat("Scarf", "#c9a14a", 0.9)
-    pack = mat("Pack", "#4b3b2a", 0.95)
-    leather = mat("Leather", "#6b4a2c", 0.85)
-    metal = mat("Metal", "#33383d", 0.35, metallic=0.75)
-    wood = mat("Wood", "#5b3a22", 0.8)
+    skin = mat("Skin", "#f3c9a2", 0.8)
+    hair = mat("Hair", "#4a2f20", 0.95)
+    hair_light = mat("HairLight", "#6b4429", 0.95)
+    shirt = mat("Shirt", "#e8e4d8", 0.95)
+    red = mat("Hoodie", "#c63a2b", 0.9)
+    red_dark = mat("HoodieDark", "#8e2a20", 0.95)
+    cargo = mat("Cargo", "#6b6a45", 0.95)
+    cargo_dark = mat("CargoDark", "#4d4c33", 0.95)
+    boots = mat("Boots", "#7a4b2c", 0.9)
+    sole = mat("Sole", "#e8d5b5", 0.95)
+    glove = mat("Glove", "#33291f", 0.9)
+    pack = mat("Pack", "#6f6a42", 0.95)
+    strap = mat("Strap", "#8a6b3c", 0.9)
+    wood = mat("AxeHandle", "#9a6a3c", 0.85)
+    steel = mat("AxeSteel", "#b9c1c8", 0.35, metallic=0.8)
+    gunmetal = mat("Gunmetal", "#33383d", 0.35, metallic=0.75)
     glass = mat("ScopeGlass", "#16242c", 0.2, metallic=0.4)
-    glove = mat("Glove", "#2b2118", 0.9)
+    eye_w = mat("EyeWhite", "#fff8ef", 0.4)
+    iris = mat("Iris", "#6b3f1f", 0.4)
+    pupil = mat("Pupil", "#120c08", 0.3)
+    shine = mat("EyeShine", "#ffffff", 0.3)
 
     parts = []
 
-    # legs / boots
-    for sx in (-0.17, 0.17):
-        parts.append(box("leg", (sx, 0, 0.45), (0.22, 0.25, 0.82), pants))
-        parts.append(box("kneepad", (sx, -0.14, 0.5), (0.2, 0.06, 0.2), leather))
-        parts.append(box("boot", (sx, -0.06, 0.11), (0.24, 0.38, 0.22), boots))
-        parts.append(box("bootsole", (sx, -0.06, 0.025), (0.26, 0.4, 0.05), metal))
-
-    # torso / parka
-    parts.append(sphere("torso", (0, 0, 1.3), 1, coat, (0.36, 0.28, 0.55)))
-    parts.append(cylinder("coatskirt", (0, 0, 0.99), 0.34, 0.38, 0.26, coat_dark))
-    parts.append(cylinder("belt", (0, 0, 0.99), 0.35, 0.35, 0.08, boots))
-    parts.append(box("zipper", (0, -0.285, 1.3), (0.025, 0.02, 0.7), metal))
-    for sx in (-0.19, 0.19):
-        parts.append(box("pocket", (sx, -0.28, 1.16), (0.15, 0.04, 0.19), coat_dark))
-
-    # arms / cuffs / gloves
-    for sx in (-0.4, 0.4):
-        parts.append(cylinder("sleeve", (sx, 0, 1.34), 0.115, 0.1, 0.62, coat))
-        parts.append(cylinder("cuff", (sx, 0, 1.04), 0.125, 0.125, 0.13, fur))
-        parts.append(sphere("glove", (sx, -0.02, 0.92), 0.12, glove))
-
-    # head / hood / face
-    parts.append(sphere("head", (0, -0.02, 1.92), 0.225, skin))
-    parts.append(sphere("nose", (0, -0.225, 1.9), 0.045, skin))
-    for sx in (-0.075, 0.075):
-        parts.append(sphere("eye", (sx, -0.205, 1.965), 0.023, mat("Eye", "#1a1410", 0.5), segments=8, rings=6))
-        parts.append(box("brow", (sx, -0.2, 2.0), (0.09, 0.02, 0.025), boots))
-    parts.append(sphere("beard", (0, -0.11, 1.82), 0.2, mat("Beard", "#4a3427", 1.0), (1, 0.75, 0.55), segments=12, rings=8))
-    parts.append(sphere("hood", (0, 0.1, 1.94), 1, coat_dark, (0.29, 0.27, 0.3)))
-    parts.append(torus("hoodfur", (0, -0.1, 1.95), 0.23, 0.055, fur, rot=(math.pi / 2, 0, 0)))
-    parts.append(sphere("beanie", (0, 0, 2.08), 0.235, hat, (1, 1, 0.75)))
-    parts.append(cylinder("brim", (0, 0, 2.02), 0.24, 0.24, 0.09, hat))
-    parts.append(sphere("pom", (0, 0, 2.26), 0.075, fur, segments=8, rings=6))
-    parts.append(torus("scarf", (0, 0, 1.73), 0.2, 0.07, scarf))
-
-    # backpack and gear
-    parts.append(box("backpack", (0, 0.34, 1.36), (0.44, 0.26, 0.52), pack))
-    parts.append(cylinder("bedroll", (0, 0.35, 1.67), 0.11, 0.11, 0.46, mat("Bedroll", "#8c6b47", 0.95), rot=(0, math.pi / 2, 0)))
-    parts.append(box("pouch", (-0.27, 0.34, 1.22), (0.12, 0.2, 0.22), leather))
+    # boots / cargo pants
     for sx in (-0.18, 0.18):
-        parts.append(box("strap", (sx, -0.28, 1.5), (0.05, 0.03, 0.62), leather))
+        parts.append(box("pants", (sx, 0, 0.52), (0.22, 0.25, 0.72), cargo))
+        parts.append(box("cargopocket", (sx, -0.15, 0.56), (0.17, 0.05, 0.2), cargo_dark))
+        parts.append(box("boot", (sx, -0.05, 0.17), (0.26, 0.38, 0.27), boots))
+        parts.append(box("sole", (sx, -0.05, 0.035), (0.28, 0.4, 0.07), sole))
 
-    # scoped rifle, pointing toward -Y (game +Z)
-    parts.append(box("receiver", (0.44, 0.0, 1.45), (0.12, 0.5, 0.14), metal))
-    parts.append(cylinder("barrel", (0.44, -0.6, 1.47), 0.028, 0.028, 0.8, metal, rot=(math.pi / 2, 0, 0), vertices=10))
-    parts.append(cylinder("muzzle", (0.44, -1.0, 1.47), 0.042, 0.042, 0.12, metal, rot=(math.pi / 2, 0, 0), vertices=10))
-    parts.append(box("stock", (0.44, 0.42, 1.4), (0.1, 0.42, 0.16), wood))
-    parts.append(box("magazine", (0.44, -0.02, 1.25), (0.1, 0.14, 0.24), metal))
-    parts.append(cylinder("scope", (0.44, 0.0, 1.6), 0.05, 0.05, 0.32, metal, rot=(math.pi / 2, 0, 0), vertices=10))
-    parts.append(cylinder("lens", (0.44, -0.17, 1.6), 0.045, 0.045, 0.02, glass, rot=(math.pi / 2, 0, 0), vertices=10))
-    for sy in (-0.12, 0.12):
-        parts.append(box("scopering", (0.44, sy, 1.56), (0.11, 0.03, 0.1), metal))
-    parts.append(box("trigger", (0.44, 0.17, 1.36), (0.03, 0.1, 0.03), metal))
-    parts.append(sphere("riflegrip", (0.44, 0.06, 1.42), 0.1, glove, segments=10, rings=8))
+    # torso: white tee under an open red hoodie
+    parts.append(box("shirt", (0, 0, 1.12), (0.42, 0.28, 0.52), shirt))
+    parts.append(sphere("hoodie", (0, 0.04, 1.15), 1, red, (0.46, 0.35, 0.52)))
+    for sx in (-0.19, 0.19):
+        parts.append(box("hoodiepanel", (sx, -0.31, 1.14), (0.16, 0.05, 0.46), red))
+    parts.append(box("belt", (0, 0, 0.88), (0.46, 0.3, 0.09), strap))
+    parts.append(box("buckle", (0, -0.16, 0.88), (0.1, 0.03, 0.1), steel))
+
+    # arms
+    for sx in (-0.45, 0.45):
+        parts.append(cylinder("sleeve", (sx, 0, 1.2), 0.14, 0.12, 0.58, red))
+        parts.append(cylinder("cuff", (sx, 0, 0.94), 0.14, 0.14, 0.11, red_dark))
+        parts.append(sphere("glove", (sx, -0.02, 0.85), 0.13, glove))
+
+    # head / face
+    parts.append(sphere("head", (0, -0.02, 1.72), 0.38, skin, segments=20, rings=14))
+    for sx in (-1, 1):
+        parts.append(sphere("ear", (sx * 0.38, 0, 1.7), 0.1, skin))
+        parts.append(sphere("eye_white", (sx * 0.15, -0.34, 1.76), 0.1, eye_w, (1, 0.75, 1), segments=14, rings=10))
+        parts.append(sphere("iris", (sx * 0.15, -0.415, 1.76), 0.058, iris, (1, 0.5, 1), segments=12, rings=8))
+        parts.append(sphere("pupil", (sx * 0.15, -0.445, 1.76), 0.033, pupil, (1, 0.5, 1), segments=10, rings=8))
+        parts.append(sphere("eye_shine", (sx * 0.15 + 0.018, -0.47, 1.79), 0.016, shine, segments=8, rings=6))
+        parts.append(box("brow", (sx * 0.15, -0.35, 1.9), (0.13, 0.025, 0.03), hair))
+    parts.append(sphere("nose", (0, -0.4, 1.66), 0.04, skin))
+    parts.append(box("smile", (0, -0.39, 1.55), (0.13, 0.02, 0.025), mat("Mouth", "#7a4230", 0.8)))
+
+    # messy hair cap + tufts
+    parts.append(sphere("haircap", (0, 0.04, 1.96), 1, hair, (0.41, 0.38, 0.31), segments=18, rings=12))
+    tufts = [
+        (-0.28, -0.1, 2.16, 0.19, 0.42, (0, 0.3, -0.5)),
+        (-0.08, -0.05, 2.28, 0.2, 0.48, (0, 0.1, -0.15)),
+        (0.16, 0.0, 2.26, 0.19, 0.45, (0, -0.1, 0.2)),
+        (0.32, 0.02, 2.14, 0.17, 0.4, (0, -0.25, 0.5)),
+        (-0.34, 0.16, 2.1, 0.15, 0.35, (0.2, 0, -0.7)),
+        (0.3, 0.16, 2.08, 0.15, 0.35, (-0.2, 0, 0.7)),
+    ]
+    for i, (tx, ty, tz, r, h, rot) in enumerate(tufts):
+        parts.append(cone("hairtuft", (tx, ty, tz), r, h, hair_light if i % 2 else hair, rot=rot, vertices=7))
+
+    # hood behind head
+    parts.append(sphere("hood", (0, 0.18, 1.78), 1, red_dark, (0.43, 0.25, 0.42)))
+    parts.append(torus("hoodtrim", (0, 0.1, 1.78), 0.39, 0.07, red, rot=(math.pi / 2, 0, 0)))
+
+    # backpack + bedroll + straps
+    parts.append(box("backpack", (0, 0.36, 1.16), (0.5, 0.3, 0.52), pack))
+    parts.append(cylinder("bedroll", (0, 0.37, 1.52), 0.12, 0.12, 0.5, cargo_dark, rot=(0, math.pi / 2, 0)))
+    for sx in (-0.31, 0.31):
+        parts.append(box("sidepouch", (sx, 0.35, 1.1), (0.11, 0.2, 0.24), strap))
+    for sx in (-0.18, 0.18):
+        parts.append(box("strap", (sx, -0.28, 1.34), (0.06, 0.03, 0.62), strap))
+
+    # axe over the shoulder (matching the reference)
+    parts.append(cylinder("axehandle", (0.28, 0.06, 1.68), 0.045, 0.045, 1.15, wood, rot=(0, -0.5, 0)))
+    parts.append(box("axehead", (-0.03, 0.06, 2.2), (0.28, 0.09, 0.2), steel))
+    parts.append(cone("axeblade", (-0.22, 0.06, 2.2), 0.16, 0.24, steel, rot=(0, 0, math.pi / 2), vertices=6))
+
+    # compact rifle for the hitscan shooting mechanic
+    parts.append(box("receiver", (0.44, 0.0, 1.32), (0.1, 0.42, 0.12), gunmetal))
+    parts.append(cylinder("barrel", (0.44, -0.5, 1.34), 0.026, 0.026, 0.7, gunmetal, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(cylinder("muzzle", (0.44, -0.86, 1.34), 0.038, 0.038, 0.1, gunmetal, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(box("stock", (0.44, 0.3, 1.28), (0.09, 0.36, 0.14), wood))
+    parts.append(box("magazine", (0.44, -0.02, 1.18), (0.09, 0.12, 0.2), gunmetal))
+    parts.append(cylinder("scope", (0.44, 0.0, 1.47), 0.045, 0.045, 0.28, gunmetal, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(cylinder("lens", (0.44, -0.15, 1.47), 0.04, 0.04, 0.02, glass, rot=(math.pi / 2, 0, 0), vertices=10))
 
     join(parts, "Survivor")
     export("survivor.glb")
