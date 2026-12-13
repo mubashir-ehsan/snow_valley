@@ -79,6 +79,12 @@ placeCamera();
 /* ---------------- input ---------------- */
 const keys = new Set();
 const canvas = renderer.domElement;
+const touchUI = document.getElementById('touch-controls');
+const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+let touchFire = false;
+let vMoveX = 0;
+let vMoveY = 0;
+if (isTouch) touchUI.classList.add('active');
 let jumpQueued = false;
 let shotCooldown = 0;
 let flashTimer = 0;
@@ -143,7 +149,7 @@ window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 
 canvas.addEventListener('mousedown', (e) => {
-  if (!state.started) return;
+  if (!state.started || isTouch) return;
   if (e.button === 2) {
     mouseAim = true;
     refreshAim();
@@ -167,6 +173,73 @@ canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   cycleTarget(e.deltaY > 0 ? 1 : -1);
 }, { passive: false });
+
+/* ---------------- touch controls ---------------- */
+function setupTouch() {
+  const zone = document.getElementById('stick-zone');
+  const knob = document.getElementById('stick-knob');
+  const pad = document.getElementById('look-pad');
+
+  function moveStick(e) {
+    const r = zone.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2);
+    let dy = e.clientY - (r.top + r.height / 2);
+    const max = r.width * 0.36;
+    const len = Math.hypot(dx, dy);
+    if (len > max) { dx *= max / len; dy *= max / len; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    vMoveX = dx / max;
+    vMoveY = -dy / max;
+  }
+
+  zone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    zone.setPointerCapture(e.pointerId);
+    moveStick(e);
+  });
+  zone.addEventListener('pointermove', (e) => { if (e.buttons) moveStick(e); });
+  const releaseStick = () => { vMoveX = 0; vMoveY = 0; knob.style.transform = ''; };
+  zone.addEventListener('pointerup', releaseStick);
+  zone.addEventListener('pointercancel', releaseStick);
+
+  let lastLook = null;
+  pad.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    pad.setPointerCapture(e.pointerId);
+    lastLook = { x: e.clientX, y: e.clientY };
+  });
+  pad.addEventListener('pointermove', (e) => {
+    if (!lastLook) return;
+    const dx = e.clientX - lastLook.x;
+    const dy = e.clientY - lastLook.y;
+    lastLook = { x: e.clientX, y: e.clientY };
+    state.yaw -= dx * 0.0035;
+    state.pitch = clamp(state.pitch + dy * 0.003, -1.35, 1.35);
+  });
+  pad.addEventListener('pointerup', () => { lastLook = null; });
+  pad.addEventListener('pointercancel', () => { lastLook = null; });
+
+  touchUI.querySelectorAll('.tbtn').forEach((btn) => {
+    const act = btn.dataset.act;
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      btn.setPointerCapture(e.pointerId);
+      if (act === 'fire') { touchFire = true; shoot(); return; }
+      if (act === 'scope') { aimToggle = !aimToggle; refreshAim(); return; }
+      if (act === 'target') { cycleTarget(1); return; }
+      if (act === 'reload') { reload(); return; }
+      if (act === 'jump') { jumpQueued = true; return; }
+      if (act === 'interact') { interact(); return; }
+      if (act === 'sit') { setStance(stance === 'sit' ? 'stand' : 'sit'); return; }
+      if (act === 'lie') { setStance(stance === 'lie' ? 'stand' : 'lie'); }
+    });
+    if (act === 'fire') {
+      btn.addEventListener('pointerup', () => { touchFire = false; });
+      btn.addEventListener('pointercancel', () => { touchFire = false; });
+    }
+  });
+}
+setupTouch();
 
 document.addEventListener('mousemove', (e) => {
   if (!pointerLocked()) return;
@@ -225,7 +298,7 @@ function startGame(loadSave) {
   hud.show();
   hud.showDeath(false);
   updateHUD(true);
-  lockPointer();
+  if (!isTouch) lockPointer();
   hud.toast(loadSave ? 'Welcome back to the valley.' : 'You arrive as the snow begins to fall. Survive.', 'info', 2800);
   setTimeout(() => hud.toast('Tip: press T to change seasons. Summer unlocks farming.', 'info', 3800), 2600);
 }
@@ -712,8 +785,8 @@ let grounded = true;
 let respawnTimer = 0;
 
 function updatePlayer(dt) {
-  const fwd = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-  const strafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+  const fwd = clamp((keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) + vMoveY, -1, 1);
+  const strafe = clamp((keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + vMoveX, -1, 1);
 
   let dx = 0, dz = 0;
   if (fwd !== 0 || strafe !== 0) {
@@ -930,6 +1003,7 @@ function tick() {
     birds.update(dt, elapsed);
     flock.update(dt, state.player, elapsed);
     farm.update(dt, state.season);
+    if (touchFire) shoot();
     updateShots(dt);
     updateTargetMarker();
 

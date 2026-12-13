@@ -4,6 +4,10 @@ A playable 3D solo survival game set in a snowbound mountain village. Third-pers
 
 Built with Three.js (vendored locally), plain JavaScript modules and CSS. Inspired by the snow-covered Hunza-style valley in the photos you supplied (those images are **not** bundled in this repo).
 
+## Mobile
+
+On phones/tablets, touch controls appear automatically: a virtual joystick for movement, drag the right side of the screen to look/aim, and buttons for **FIRE**, **SCOPE**, **TARGET**, **RELOAD**, **JUMP**, **USE**, **SIT** and **LIE**. Hold FIRE for repeated shots.
+
 ## Run it
 
 Or play the hosted version on GitHub Pages: **https://mubashir-ehsan.github.io/snow_valley/**
