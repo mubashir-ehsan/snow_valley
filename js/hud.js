@@ -37,8 +37,15 @@ export class HUD {
         pelt: document.getElementById('inv-pelt'),
       },
       death: document.getElementById('death'),
+      scope: document.getElementById('scope'),
+      crosshair: document.getElementById('crosshair'),
     };
     this.mm = this.el.minimap.getContext('2d');
+  }
+
+  setAiming(on) {
+    this.el.scope.classList.toggle('hidden', !on);
+    this.el.crosshair.style.opacity = on ? '0' : '';
   }
 
   show() {

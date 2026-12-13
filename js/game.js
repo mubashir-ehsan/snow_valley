@@ -82,6 +82,10 @@ const canvas = renderer.domElement;
 let jumpQueued = false;
 let shotCooldown = 0;
 let flashTimer = 0;
+let mouseAim = false;
+let aimToggle = false;
+let aimBlend = 0;
+const lookTarget = new THREE.Vector3(state.player.x, state.player.y + 1.45, state.player.z);
 let aimingPulse = 0;
 
 const pauseScreen = document.getElementById('pause');
@@ -101,6 +105,13 @@ function lockPointer() {
   }
 }
 
+function refreshAim() {
+  hud.setAiming(mouseAim || aimToggle);
+}
+function aiming() {
+  return mouseAim || aimToggle;
+}
+
 window.addEventListener('keydown', (e) => {
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
@@ -114,6 +125,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyT') toggleSeason();
   if (e.code === 'KeyG') callFlock();
   if (e.code === 'KeyR') reload();
+  if (e.code === 'KeyV') { aimToggle = !aimToggle; refreshAim(); }
   if (e.code === 'KeyC') setStance(stance === 'sit' ? 'stand' : 'sit');
   if (e.code === 'KeyZ') setStance(stance === 'lie' ? 'stand' : 'lie');
   if (e.code === 'KeyH') helpPanel.classList.toggle('hidden');
@@ -128,11 +140,22 @@ window.addEventListener('blur', () => keys.clear());
 
 canvas.addEventListener('mousedown', (e) => {
   if (!state.started) return;
+  if (e.button === 2) {
+    mouseAim = true;
+    refreshAim();
+    return;
+  }
   if (!pointerLocked()) {
     lockPointer();
     return;
   }
   if (e.button === 0) shoot();
+});
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 2) {
+    mouseAim = false;
+    refreshAim();
+  }
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -427,7 +450,7 @@ function shoot() {
   Audio.sfx('gunshot');
 
   // recoil kick
-  state.pitch = clamp(state.pitch - 0.035, 0.05, 0.98);
+  state.pitch = clamp(state.pitch - (aiming ? 0.012 : 0.035), 0.05, 0.98);
 
   const dir = new THREE.Vector3();
   camera.getWorldDirection(dir);
@@ -601,15 +624,16 @@ function updatePlayer(dt) {
   }
 
   const moving = dx !== 0 || dz !== 0;
-  const wantSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && moving && stance === 'stand';
+  const wantSprint = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && moving && stance === 'stand' && !aiming;
   const canSprint = wantSprint && state.stats.stamina > 2;
   const speed = stance === 'sit' ? 0 : stance === 'lie' ? 1.8 : canSprint ? 7.4 : 4.4;
+  const moveSpeed = aiming ? speed * 0.55 : speed;
 
   if (canSprint) state.stats.stamina = clamp(state.stats.stamina - 17 * dt, 0, 100);
   else state.stats.stamina = clamp(state.stats.stamina + 13 * dt, 0, 100);
 
-  let nx = state.player.x + dx * speed * dt;
-  let nz = state.player.z + dz * speed * dt;
+  let nx = state.player.x + dx * moveSpeed * dt;
+  let nz = state.player.z + dz * moveSpeed * dt;
 
   // collide with houses / nearby trees
   for (const c of world.treeColliders) {
@@ -710,17 +734,47 @@ function respawn() {
 function updateCamera(dt) {
   const dist = stance === 'lie' ? 4.6 : stance === 'sit' ? 5.4 : 6.4;
   const cp = Math.cos(state.pitch);
-  const targetX = state.player.x + Math.sin(state.yaw) * dist * cp;
-  const targetZ = state.player.z + Math.cos(state.yaw) * dist * cp;
-  let targetY = state.player.y + (stance === 'lie' ? 0.55 : stance === 'sit' ? 1.05 : 1.6) + Math.sin(state.pitch) * dist;
-  const minY = terrainHeight(targetX, targetZ) + 0.7;
-  if (targetY < minY) targetY = minY;
+  const normalPos = new THREE.Vector3(
+    state.player.x + Math.sin(state.yaw) * dist * cp,
+    state.player.y + (stance === 'lie' ? 0.55 : stance === 'sit' ? 1.05 : 1.6) + Math.sin(state.pitch) * dist,
+    state.player.z + Math.cos(state.yaw) * dist * cp
+  );
+  const minY = terrainHeight(normalPos.x, normalPos.z) + 0.7;
+  if (normalPos.y < minY) normalPos.y = minY;
+  const normalLook = new THREE.Vector3(
+    state.player.x,
+    state.player.y + (stance === 'lie' ? 0.4 : stance === 'sit' ? 0.95 : 1.45),
+    state.player.z
+  );
+
+  // aim-down-sights: shoulder camera looking along the barrel
+  const forward = new THREE.Vector3(
+    -Math.sin(state.yaw) * cp,
+    -Math.sin(state.pitch) * 0.35,
+    -Math.cos(state.yaw) * cp
+  ).normalize();
+  const right = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+  const adsPos = new THREE.Vector3(
+    state.player.x,
+    state.player.y + (stance === 'lie' ? 0.55 : stance === 'sit' ? 1.2 : 1.58),
+    state.player.z
+  ).addScaledVector(forward, -2.0).addScaledVector(right, 0.82);
+  const adsLook = adsPos.clone().addScaledVector(forward, 50);
+
+  aimBlend += ((aiming() ? 1 : 0) - aimBlend) * Math.min(1, dt * 9);
+  const targetPos = normalPos.lerp(adsPos, aimBlend);
+  const targetLook = normalLook.lerp(adsLook, aimBlend);
 
   const k = Math.min(1, dt * 12);
-  camera.position.x += (targetX - camera.position.x) * k;
-  camera.position.y += (targetY - camera.position.y) * k;
-  camera.position.z += (targetZ - camera.position.z) * k;
-  camera.lookAt(state.player.x, state.player.y + (stance === 'lie' ? 0.4 : stance === 'sit' ? 0.95 : 1.45), state.player.z);
+  camera.position.lerp(targetPos, k);
+  lookTarget.lerp(targetLook, k);
+  camera.lookAt(lookTarget);
+
+  const targetFov = 58 - aimBlend * 28;
+  if (Math.abs(camera.fov - targetFov) > 0.01) {
+    camera.fov = targetFov;
+    camera.updateProjectionMatrix();
+  }
 }
 
 function updateHUD(force = false) {
@@ -853,5 +907,6 @@ window.__snowValley = {
   saveGame, loadGame, startGame, shoot, interact, toggleSeason, reload,
   get ammo() { return state.inv.ammo; },
   setStance,
+  aiming,
   get models() { return loadedModels; },
 };
