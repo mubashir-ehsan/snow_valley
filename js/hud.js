@@ -39,8 +39,29 @@ export class HUD {
       death: document.getElementById('death'),
       scope: document.getElementById('scope'),
       crosshair: document.getElementById('crosshair'),
+      targetInfo: document.getElementById('target-info'),
+      targetName: document.getElementById('target-name'),
+      targetDist: document.getElementById('target-dist'),
+      targetMarker: document.getElementById('target-marker'),
     };
     this.mm = this.el.minimap.getContext('2d');
+  }
+
+  setTarget(info) {
+    const show = !!info;
+    this.el.targetInfo.classList.toggle('hidden', !show);
+    if (show) {
+      this.el.targetName.textContent = info.name;
+      this.el.targetDist.textContent = `${Math.round(info.distance)} m · locked`;
+    }
+  }
+
+  positionTarget(x, y, visible) {
+    this.el.targetMarker.classList.toggle('hidden', !visible);
+    if (visible) {
+      this.el.targetMarker.style.left = `${x}px`;
+      this.el.targetMarker.style.top = `${y}px`;
+    }
   }
 
   setAiming(on) {

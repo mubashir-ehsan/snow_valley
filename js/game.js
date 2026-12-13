@@ -85,6 +85,8 @@ let flashTimer = 0;
 let mouseAim = false;
 let aimToggle = false;
 let aimBlend = 0;
+let lockedTarget = null;
+let targetIndex = -1;
 const lookTarget = new THREE.Vector3(state.player.x, state.player.y + 1.45, state.player.z);
 let aimingPulse = 0;
 
@@ -125,6 +127,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyT') toggleSeason();
   if (e.code === 'KeyG') callFlock();
   if (e.code === 'KeyR') reload();
+  if (e.code === 'Tab') { e.preventDefault(); cycleTarget(1); }
+  if (e.code === 'KeyX') clearTarget();
   if (e.code === 'KeyV') { aimToggle = !aimToggle; refreshAim(); }
   if (e.code === 'KeyC') setStance(stance === 'sit' ? 'stand' : 'sit');
   if (e.code === 'KeyZ') setStance(stance === 'lie' ? 'stand' : 'lie');
@@ -158,11 +162,16 @@ window.addEventListener('mouseup', (e) => {
   }
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('wheel', (e) => {
+  if (!state.started) return;
+  e.preventDefault();
+  cycleTarget(e.deltaY > 0 ? 1 : -1);
+}, { passive: false });
 
 document.addEventListener('mousemove', (e) => {
   if (!pointerLocked()) return;
   state.yaw -= e.movementX * 0.0022;
-  state.pitch = clamp(state.pitch + e.movementY * 0.0018, 0.05, 0.98);
+  state.pitch = clamp(state.pitch + e.movementY * 0.0018, -1.35, 1.35);
 });
 
 document.addEventListener('pointerlockchange', () => {
@@ -288,6 +297,62 @@ window.addEventListener('beforeunload', saveGame);
 setInterval(() => {
   if (state.started && !state.paused) saveGame();
 }, 20000);
+
+/* ---------------- target selection ---------------- */
+function targetCenter(t) {
+  const p = t.entity.group.position;
+  return new THREE.Vector3(p.x, p.y + (t.type === 'ibex' ? 1.05 : 0), p.z);
+}
+
+function targetAlive(t) {
+  if (!t) return false;
+  return t.type === 'ibex' ? (t.entity.alive && !t.entity.collected) : t.entity.alive;
+}
+
+function availableTargets() {
+  const out = [];
+  for (const i of ibexHerd.list) if (i.alive && !i.collected) out.push({ entity: i, type: 'ibex', name: 'Ibex' });
+  for (const b of birds.list) if (b.alive) out.push({ entity: b, type: 'bird', name: 'Bird' });
+  return out
+    .map((t) => ({ ...t, distance: camera.position.distanceTo(targetCenter(t)) }))
+    .filter((t) => t.distance < 90)
+    .sort((a, b) => a.distance - b.distance);
+}
+
+function cycleTarget(step) {
+  const list = availableTargets();
+  if (!list.length) {
+    clearTarget();
+    hud.toast('No animal target nearby', 'warn', 1600);
+    return;
+  }
+  targetIndex = ((targetIndex + step) % list.length + list.length) % list.length;
+  lockedTarget = list[targetIndex];
+  hud.setTarget(lockedTarget);
+  hud.toast(`Target locked: ${lockedTarget.name}`, 'info', 1500);
+  Audio.sfx('pickup');
+}
+
+function clearTarget() {
+  lockedTarget = null;
+  targetIndex = -1;
+  hud.setTarget(null);
+  hud.positionTarget(0, 0, false);
+}
+
+function updateTargetMarker() {
+  if (!lockedTarget || !targetAlive(lockedTarget)) {
+    if (lockedTarget) clearTarget();
+    return;
+  }
+  const ndc = targetCenter(lockedTarget).project(camera);
+  const visible = ndc.z > -1 && ndc.z < 1 && Math.abs(ndc.x) < 1.05 && Math.abs(ndc.y) < 1.05;
+  hud.positionTarget(
+    (ndc.x * 0.5 + 0.5) * window.innerWidth,
+    (-ndc.y * 0.5 + 0.5) * window.innerHeight,
+    visible
+  );
+}
 
 /* ---------------- stances ---------------- */
 function setStance(next) {
@@ -450,10 +515,14 @@ function shoot() {
   Audio.sfx('gunshot');
 
   // recoil kick
-  state.pitch = clamp(state.pitch - (aiming ? 0.012 : 0.035), 0.05, 0.98);
+  state.pitch = clamp(state.pitch - (aiming ? 0.012 : 0.035), -1.35, 1.35);
 
   const dir = new THREE.Vector3();
-  camera.getWorldDirection(dir);
+  if (lockedTarget && targetAlive(lockedTarget)) {
+    dir.copy(targetCenter(lockedTarget)).sub(camera.position).normalize();
+  } else {
+    camera.getWorldDirection(dir);
+  }
   const origin = camera.position.clone();
   const far = origin.clone().addScaledVector(dir, 150);
 
@@ -828,6 +897,7 @@ function tick() {
     flock.update(dt, state.player, elapsed);
     farm.update(dt, state.season);
     updateShots(dt);
+    updateTargetMarker();
 
     shotCooldown = Math.max(0, shotCooldown - dt);
     aimingPulse = Math.max(0, aimingPulse - dt);
@@ -908,5 +978,8 @@ window.__snowValley = {
   get ammo() { return state.inv.ammo; },
   setStance,
   aiming,
+  cycleTarget,
+  clearTarget,
+  get target() { return lockedTarget; },
   get models() { return loadedModels; },
 };

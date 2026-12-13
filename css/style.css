@@ -461,3 +461,36 @@ kbd {
 .scope-dot.d3 { transform: translate(calc(-50% - 9vh), -50%); }
 .scope-dot.d4 { transform: translate(calc(-50% + 9vh), -50%); }
 @keyframes scopeIn { from { opacity: 0; } }
+
+/* ============ target selection ============ */
+.target-info {
+  position: absolute;
+  top: 104px; left: 50%;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 14px;
+  font-size: 12px;
+  border-color: rgba(255, 200, 100, 0.35);
+}
+.target-info .ti-icon { color: #ffcf6b; font-size: 15px; }
+.target-info b { color: var(--snow); letter-spacing: 0.05em; }
+.target-info small { color: var(--muted); }
+#target-marker {
+  position: fixed;
+  z-index: 13;
+  width: 66px; height: 66px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: targetPulse 1.4s ease-in-out infinite;
+}
+#target-marker i {
+  position: absolute;
+  width: 15px; height: 15px;
+  border: 2px solid #ffcf6b;
+  filter: drop-shadow(0 0 4px rgba(255, 190, 80, 0.6));
+}
+#target-marker i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+#target-marker i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+#target-marker i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; }
+#target-marker i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+@keyframes targetPulse { 50% { opacity: 0.55; } }

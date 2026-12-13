@@ -43,6 +43,7 @@
       <div class="ctrl"><kbd>C</kbd><span>Sit</span></div>
       <div class="ctrl"><kbd>Z</kbd><span>Lie down</span></div>
       <div class="ctrl"><kbd>RMB / V</kbd><span>Scope zoom</span></div>
+      <div class="ctrl"><kbd>Wheel / Tab</kbd><span>Select target</span></div>
       <div class="ctrl"><kbd>H</kbd><span>Help</span></div>
     </div>
     <p class="footnote">Inspired by the snowbound villages of the Hunza valley. Click the world to capture the mouse.</p>
@@ -107,10 +108,14 @@
   </div>
 
   <div id="crosshair"><i></i></div>
+  <div id="target-info" class="panel target-info hidden">
+    <span class="ti-icon">◎</span><b id="target-name"></b><small id="target-dist"></small>
+  </div>
+  <div id="target-marker" class="hidden"><i></i><i></i><i></i><i></i></div>
   <div id="toasts"></div>
 
   <div id="hintbar">
-    WASD move · Shift sprint · LMB fire · RMB/V scope · R reload · C sit · Z lie · E interact · F eat · T season · G call flock · H help · M mute
+    WASD move · Shift sprint · LMB fire · RMB/V scope · Wheel/Tab target · R reload · C sit · Z lie · E interact · F eat · T season · G call flock · H help · M mute
   </div>
 
   <div id="help" class="panel help hidden">
@@ -118,6 +123,7 @@
     <ul>
       <li><b>Stay warm.</b> Winter drains warmth fast. Stand near the campfire to recover. At night it is colder.</li>
       <li><b>Eat.</b> Cook raw meat on the campfire, then press <kbd>F</kbd>. Wheat can be eaten too.</li>
+      <li><b>Target select.</b> Scroll the mouse wheel or press <kbd>Tab</kbd> to lock the nearest ibex or bird. The rifle then aims at the locked target; press <kbd>X</kbd> to clear it. Mouse look is free vertically.</li>
       <li><b>Scope.</b> Hold right mouse or press <kbd>V</kbd> to aim down sights. The scope zooms in, steadies your aim and shows a mil-dot reticle.</li>
       <li><b>Stance.</b> Press <kbd>C</kbd> to sit or <kbd>Z</kbd> to lie prone. You cannot sprint while prone, but ibex notice you from much closer — ideal for hunting. You can still shoot from either stance.</li>
       <li><b>Hunt.</b> Aim with the mouse and click to fire the rifle. Press <kbd>R</kbd> to reload when the magazine runs dry. Ibex roam the slopes; birds circle above. Skin a downed ibex with <kbd>E</kbd>.</li>
