@@ -482,7 +482,7 @@ export function buildWorld(scene) {
   scene.add(fire);
 
   /* ---------------- snow particles ---------------- */
-  const SNOW_N = 1700;
+  const SNOW_N = 4200;
   const snowGeo = new THREE.BufferGeometry();
   const snowPos = new Float32Array(SNOW_N * 3);
   const snowSpeed = new Float32Array(SNOW_N);
@@ -490,7 +490,7 @@ export function buildWorld(scene) {
     snowPos[i * 3] = rand(-50, 50);
     snowPos[i * 3 + 1] = rand(0, 34);
     snowPos[i * 3 + 2] = rand(-50, 50);
-    snowSpeed[i] = rand(1.4, 3.6);
+    snowSpeed[i] = rand(1.8, 4.4);
   }
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
   // soft round snowflake sprite (default Points are square)
@@ -510,9 +510,9 @@ export function buildWorld(scene) {
     new THREE.PointsMaterial({
       color: 0xffffff,
       map: flakeTexture,
-      size: 0.28,
+      size: 0.46,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.95,
       alphaTest: 0.02,
       depthWrite: false,
       sizeAttenuation: true,
@@ -609,11 +609,11 @@ export function buildWorld(scene) {
       const p = snowGeo.attributes.position.array;
       for (let i = 0; i < SNOW_N; i++) {
         p[i * 3 + 1] -= snowSpeed[i] * dt;
-        p[i * 3] += Math.sin(elapsed * 0.8 + i) * 0.25 * dt;
+        p[i * 3] += Math.sin(elapsed * 1.3 + i) * 0.55 * dt;
         if (p[i * 3 + 1] < playerPos.y - 3) {
-          p[i * 3] = playerPos.x + rand(-48, 48);
-          p[i * 3 + 1] = playerPos.y + rand(22, 36);
-          p[i * 3 + 2] = playerPos.z + rand(-48, 48);
+          p[i * 3] = playerPos.x + rand(-42, 42);
+          p[i * 3 + 1] = playerPos.y + rand(20, 34);
+          p[i * 3 + 2] = playerPos.z + rand(-42, 42);
         }
       }
       snowGeo.attributes.position.needsUpdate = true;
