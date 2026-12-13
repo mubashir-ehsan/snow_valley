@@ -236,19 +236,29 @@ def build_survivor():
     for sx in (-0.3, 0.3):
         parts.append(box("sidepouch", (sx, 0.2, 1.3), (0.08, 0.2, 0.24), strap))
 
-    # assault rifle held across the chest, muzzle toward -Y (game +Z)
-    parts.append(box("receiver", (0.12, -0.22, 1.28), (0.1, 0.42, 0.14), gun))
-    parts.append(cylinder("barrel", (0.12, -0.72, 1.3), 0.027, 0.027, 0.72, gun, rot=(math.pi / 2, 0, 0), vertices=10))
-    parts.append(cylinder("muzzle", (0.12, -1.08, 1.3), 0.04, 0.04, 0.12, gun, rot=(math.pi / 2, 0, 0), vertices=10))
-    parts.append(box("handguard", (0.12, -0.5, 1.29), (0.09, 0.28, 0.1), grip))
-    parts.append(box("stock", (0.12, 0.14, 1.24), (0.08, 0.36, 0.14), grip))
-    parts.append(box("magazine", (0.12, -0.24, 1.1), (0.08, 0.12, 0.24), gun))
-    parts.append(box("pistolgrip", (0.12, -0.04, 1.15), (0.07, 0.1, 0.14), grip))
-    parts.append(cylinder("scope", (0.12, -0.22, 1.44), 0.04, 0.04, 0.26, gun, rot=(math.pi / 2, 0, 0), vertices=10))
-    parts.append(cylinder("lens", (0.12, -0.36, 1.44), 0.035, 0.035, 0.02, glass, rot=(math.pi / 2, 0, 0), vertices=10))
-
     join(parts, "Survivor")
     export("survivor.glb")
+
+
+# ---------------------------------------------------------------- rifle
+def build_rifle():
+    """Standalone scoped assault rifle, origin at the receiver, barrel along -Y."""
+    clear()
+    gun = mat("RifleBody", "#2b2f33", 0.35, metallic=0.7)
+    grip = mat("Grip", "#3c3328", 0.8)
+    glass = mat("ScopeGlass", "#101c22", 0.2, metallic=0.4)
+    parts = []
+    parts.append(box("receiver", (0, 0, 0), (0.1, 0.42, 0.14), gun))
+    parts.append(cylinder("barrel", (0, -0.5, 0.02), 0.027, 0.027, 0.72, gun, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(cylinder("muzzle", (0, -0.88, 0.02), 0.04, 0.04, 0.12, gun, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(box("handguard", (0, -0.28, 0.0), (0.09, 0.28, 0.1), grip))
+    parts.append(box("stock", (0, 0.32, -0.04), (0.08, 0.36, 0.14), grip))
+    parts.append(box("magazine", (0, -0.02, -0.16), (0.08, 0.12, 0.24), gun))
+    parts.append(box("pistolgrip", (0, 0.14, -0.1), (0.07, 0.12, 0.14), grip))
+    parts.append(cylinder("scope", (0, 0, 0.16), 0.04, 0.04, 0.26, gun, rot=(math.pi / 2, 0, 0), vertices=10))
+    parts.append(cylinder("lens", (0, -0.14, 0.16), 0.035, 0.035, 0.02, glass, rot=(math.pi / 2, 0, 0), vertices=10))
+    join(parts, "Rifle")
+    export("rifle.glb")
 
 
 # ---------------------------------------------------------------- ibex
@@ -360,7 +370,7 @@ def build_house():
     export("house.glb")
 
 
-for builder in (build_survivor, build_ibex, build_sheep, build_bird, build_pine, build_house):
+for builder in (build_survivor, build_rifle, build_ibex, build_sheep, build_bird, build_pine, build_house):
     builder()
 
 print("ALL MODELS DONE")

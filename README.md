@@ -70,7 +70,7 @@ A local server is required because the game uses ES modules (`file://` will not 
 
 - The survivor is a **PUBG-style operator**: military helmet with chin strap, face mask, olive tactical vest with pouches, field shirt, cargo trousers with knee pads, combat boots, gloves and a backpack. An assault rifle is held at the ready.
 - PBR materials (metallic scope, wood stock, rough fabric) plus ACES tone mapping, bump-mapped terrain, soft contact shadows, round snowflakes and softened sun shadows give a more realistic look.
-- The rifle uses hitscan fire with a tracer line, muzzle flash, recoil and impact puff. Magazine holds 30 rounds; press `R` to reload from reserve ammo.
+- The rifle is a standalone 3D object that follows your mouse aim freely, independent of the character body. It uses hitscan fire with a tracer line, muzzle flash, recoil and impact puff. Magazine holds 30 rounds; press `R` to reload from reserve ammo.
 
 ## Blender 3D models
 

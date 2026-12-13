@@ -474,7 +474,22 @@ function checkObjectives() {
   }
 }
 
-/* ---------------- rifle / hitscan ---------------- */
+/* ---------------- freely-aimed weapon / hitscan ---------------- */
+const weapon = new THREE.Group();
+const weaponMat = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.35, metalness: 0.7 });
+const fallbackWeapon = new THREE.Group();
+const fallbackReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.4, 0.12), weaponMat);
+const fallbackBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.8, 8), weaponMat);
+fallbackBarrel.rotation.x = Math.PI / 2;
+fallbackBarrel.position.z = 0.5;
+const fallbackScope = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 8), weaponMat);
+fallbackScope.rotation.x = Math.PI / 2;
+fallbackScope.position.y = 0.14;
+fallbackWeapon.add(fallbackReceiver, fallbackBarrel, fallbackScope);
+fallbackWeapon.scale.setScalar(1.15);
+weapon.add(fallbackWeapon);
+scene.add(weapon);
+
 const muzzleFlash = new THREE.Group();
 const flashCore = new THREE.Mesh(
   new THREE.SphereGeometry(0.09, 8, 6),
@@ -487,9 +502,9 @@ const flashCone = new THREE.Mesh(
 flashCone.rotation.x = -Math.PI / 2;
 flashCone.position.z = 0.15;
 muzzleFlash.add(flashCore, flashCone);
-muzzleFlash.position.set(0.12, 1.3, 1.08);
+muzzleFlash.position.set(0, 0.02, 0.92);
 muzzleFlash.visible = false;
-player.body.add(muzzleFlash);
+weapon.add(muzzleFlash);
 
 const tracerMat = new THREE.LineBasicMaterial({
   color: 0xffdca8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false,
@@ -620,6 +635,25 @@ function updateShots(dt) {
       impacts.splice(i, 1);
     }
   }
+}
+
+function updateWeapon(dt, time) {
+  player.group.updateMatrixWorld(true);
+  player.body.updateMatrixWorld(true);
+  const shoulder = player.body.localToWorld(new THREE.Vector3(0.36, 1.34, 0.34));
+  shoulder.x += Math.sin(time * 2.1) * 0.012;
+  shoulder.y += Math.cos(time * 1.7) * 0.01;
+
+  const dir = new THREE.Vector3();
+  if (lockedTarget && targetAlive(lockedTarget)) {
+    dir.copy(targetCenter(lockedTarget)).sub(camera.position).normalize();
+  } else {
+    camera.getWorldDirection(dir);
+  }
+  const targetQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+
+  weapon.position.lerp(shoulder, Math.min(1, dt * 16));
+  weapon.quaternion.slerp(targetQuat, Math.min(1, dt * 16));
 }
 
 function reload() {
@@ -922,6 +956,7 @@ function tick() {
   }
 
   updateCamera(dt);
+  updateWeapon(dt, elapsed);
   renderer.render(scene, camera);
 }
 
@@ -943,6 +978,7 @@ const MODEL_URLS = {
   bird: 'assets/models/bird.glb?v=9',
   pine: 'assets/models/pine.glb?v=9',
   house: 'assets/models/house.glb?v=9',
+  rifle: 'assets/models/rifle.glb?v=9',
 };
 
 let loadedModels = {};
@@ -964,6 +1000,13 @@ Promise.all(
   if (models.ibex) ibexHerd.applyModel(models.ibex);
   if (models.sheep) flock.applyModel(models.sheep);
   if (models.bird) birds.applyModel(models.bird);
+  if (models.rifle) {
+    weapon.children.slice().forEach((child) => { if (child !== muzzleFlash) weapon.remove(child); });
+    const rifleModel = models.rifle.clone(true);
+    rifleModel.scale.setScalar(1.15);
+    rifleModel.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    weapon.add(rifleModel);
+  }
   world.applyModels({ house: models.house, pine: models.pine });
 
   if (models.survivor || models.house || models.pine) {
@@ -980,6 +1023,7 @@ window.__snowValley = {
   aiming,
   cycleTarget,
   clearTarget,
+  weapon,
   get target() { return lockedTarget; },
   get models() { return loadedModels; },
 };
