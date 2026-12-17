@@ -32,7 +32,11 @@ function applySettings() {
 
 /** Call from the loading screen. The v3 SDK must be awaited before use. */
 export async function initCrazyGames() {
-  const s = sdk();
+  let s = sdk();
+  for (let i = 0; i < 50 && !s; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    s = sdk();
+  }
   if (!s) return;
   try {
     await s.init();
