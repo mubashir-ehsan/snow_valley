@@ -1,27 +1,77 @@
-/* CrazyGames SDK adapter for Snow Valley.
- * Uses only documented methods and is a safe no-op when the SDK is absent. */
+/* CrazyGames HTML5 SDK v3 adapter.
+ * Docs: https://docs.crazygames.com/sdk/intro/ and /sdk/game/
+ * Safe no-op outside local/CrazyGames environments.
+ */
+import * as Audio from './audio.js';
+
+let ready = false;
+let loadingStopped = false;
+const pending = [];
+
 function sdk() {
   return window.CrazyGames?.SDK;
 }
 
-export function initCrazyGames() {
+function usable() {
+  const env = sdk()?.environment;
+  return ready && (env === 'local' || env === 'crazygames');
+}
+
+function queueOrRun(fn) {
+  if (usable()) fn();
+  else if (!ready) pending.push(fn);
+}
+
+function applySettings() {
+  const s = sdk();
+  Audio.setMuted?.(s?.game?.settings?.muteAudio === true);
+  s?.game?.addSettingsChangeListener?.((settings) => {
+    Audio.setMuted?.(settings?.muteAudio === true);
+  });
+}
+
+/** Call from the loading screen. The v3 SDK must be awaited before use. */
+export async function initCrazyGames() {
+  const s = sdk();
+  if (!s) return;
   try {
-    const s = sdk();
-    s?.init?.();
-    s?.game?.loadingComplete?.();
+    await s.init();
+    ready = true;
+    if (usable()) {
+      applySettings();
+      s.game?.loadingStart?.();
+      pending.splice(0).forEach((fn) => fn());
+    } else {
+      pending.length = 0;
+    }
   } catch (err) {
-    console.warn('CrazyGames SDK init skipped', err);
+    console.warn('CrazyGames SDK init failed', err);
   }
 }
 
+export function loadingComplete() {
+  queueOrRun(() => {
+    if (loadingStopped) return;
+    loadingStopped = true;
+    sdk()?.game?.loadingStop?.();
+  });
+}
+
 export function gameplayStart() {
-  try { sdk()?.game?.gameplayStart?.(); } catch { /* no-op */ }
+  queueOrRun(() => {
+    loadingComplete();
+    sdk()?.game?.gameplayStart?.();
+  });
 }
 
 export function gameplayStop() {
-  try { sdk()?.game?.gameplayStop?.(); } catch { /* no-op */ }
+  queueOrRun(() => sdk()?.game?.gameplayStop?.());
 }
 
 export function happyTime() {
-  try { sdk()?.game?.happyTime?.(); } catch { /* no-op */ }
+  queueOrRun(() => sdk()?.game?.happytime?.());
+}
+
+export function reportProgress(percent) {
+  queueOrRun(() => sdk()?.game?.reportGameCompletedPercentage?.(Math.max(0, Math.min(100, percent))));
 }

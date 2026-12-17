@@ -47,6 +47,11 @@ export function initAudio() {
   wind();
 }
 
+export function setMuted(value) {
+  muted = Boolean(value);
+  if (master) master.gain.value = muted ? 0 : 0.55;
+}
+
 export function toggleMute() {
   muted = !muted;
   if (master) master.gain.value = muted ? 0 : 0.55;

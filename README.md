@@ -154,7 +154,7 @@ No game engine such as Unity or Unreal is used, and there is no server-side data
 
 Snow Valley is a static HTML5/WebGL game. For platform forms, select **HTML5** as the technology and **Externally hosted (iframe)** as the hosting method.
 
-A CrazyGames SDK adapter is included at `js/crazygames.js`. It calls only documented methods (`init`, `loadingComplete`, `gameplayStart`, `gameplayStop`, `happyTime`) and safely does nothing when the SDK is absent. Embed with:
+A **CrazyGames HTML5 SDK v3** adapter is included at `js/crazygames.js`. The SDK script is loaded in `index.html`, `init()` is awaited, and only documented v3 methods are used: `game.loadingStart()`, `game.loadingStop()`, `game.gameplayStart()`, `game.gameplayStop()`, `game.happytime()` and `game.reportGameCompletedPercentage()`. It respects `muteAudio` and is a no-op unless the environment is `local` or `crazygames`. Embed with:
 
 ```html
 <iframe src="https://<your-host>/snow-valley/" allow="pointer-lock; fullscreen" allowfullscreen></iframe>

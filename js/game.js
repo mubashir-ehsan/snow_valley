@@ -281,7 +281,6 @@ document.getElementById('btn-resume').addEventListener('click', () => {
 
 function startGame(loadSave) {
   Audio.initAudio();
-  CrazyGames.initCrazyGames();
   if (loadSave) loadGame();
   else {
     const fresh = defaultState();
@@ -1093,6 +1092,8 @@ Promise.all(
     hud.toast('High-detail 3D models loaded', 'info', 2600);
   }
 });
+
+void CrazyGames.initCrazyGames();
 
 // expose a tiny debug handle for tweaking from the console
 window.__snowValley = {
