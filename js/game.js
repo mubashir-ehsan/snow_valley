@@ -81,7 +81,7 @@ placeCamera();
 const keys = new Set();
 const canvas = renderer.domElement;
 const touchUI = document.getElementById('touch-controls');
-const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+let isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 let touchFire = false;
 let vMoveX = 0;
 let vMoveY = 0;
@@ -1093,7 +1093,12 @@ Promise.all(
   }
 });
 
-void CrazyGames.initCrazyGames();
+CrazyGames.initCrazyGames().then(() => {
+  if (CrazyGames.isMobile()) {
+    isTouch = true;
+    touchUI.classList.add('active');
+  }
+});
 
 // expose a tiny debug handle for tweaking from the console
 window.__snowValley = {

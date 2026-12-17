@@ -57,6 +57,11 @@ export function loadingComplete() {
   });
 }
 
+export function isMobile() {
+  const info = sdk()?.user?.systemInfo;
+  return info?.isMobile === true || info?.isTablet === true;
+}
+
 export function gameplayStart() {
   queueOrRun(() => {
     loadingComplete();

@@ -41,6 +41,9 @@ export function initAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC();
+  const resume = () => { if (ctx && ctx.state === 'suspended') ctx.resume(); };
+  document.addEventListener('touchend', resume);
+  document.addEventListener('click', resume);
   master = ctx.createGain();
   master.gain.value = 0.55;
   master.connect(ctx.destination);

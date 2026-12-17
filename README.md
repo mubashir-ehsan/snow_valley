@@ -166,3 +166,15 @@ A **CrazyGames HTML5 SDK v3** adapter is included at `js/crazygames.js`. The SDK
 - The environment is procedurally generated (deterministic noise terrain), so no asset downloads are needed.
 - Sound is synthesized with Web Audio; the browser only enables it after your first click.
 - For debugging, `window.__snowValley` exposes the game state and managers in DevTools.
+
+## Quality pass (post-review)
+
+After platform feedback, the following quality fixes were made:
+
+- Fixed house gable walls (no more black roof openings)
+- Cleared the spawn/camera lane and limited near-village tree scale
+- Compact HUD layout for CrazyGames iframe sizes (907×510, 800×450)
+- CrazyGames SDK v3 with environment guard, `muteAudio`, loading/gameplay events and progress reporting
+- CrazyGames system info is used for mobile controls instead of touch detection alone
+- Audio resumes after iOS interrupts
+- Original Blender models and synthesized audio only — no third-party copyrighted assets

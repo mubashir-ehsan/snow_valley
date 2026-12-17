@@ -409,7 +409,7 @@ kbd {
   .controls { grid-template-columns: repeat(3, 1fr); }
   .top-right { width: 250px; }
   .vitals { width: 270px; }
-  .inventory .slot:nth-child(n + 5) { display: none; }
+  .inventory .slot:nth-child(n + 7) { display: none; }
   #hintbar { display: none; }
 }
 @media (max-width: 640px) {
@@ -560,4 +560,25 @@ kbd {
   .tbtn { height: 42px; font-size: 9px; }
   .tbtn.fire { height: 54px; }
   #toasts { width: 90vw; top: 12px; }
+}
+
+/* ============ compact HUD for CrazyGames iframe sizes ============ */
+@media (max-height: 560px) {
+  .vitals { width: 230px; top: 12px; left: 12px; padding: 10px 12px; gap: 6px; }
+  .bar { height: 7px; }
+  .bar-row b { font-size: 10px; }
+  .bar-row .ico { font-size: 11px; }
+  .top-right { top: 12px; right: 12px; width: 220px; gap: 8px; }
+  .meta { padding: 7px 10px; font-size: 11px; }
+  .objectives { padding: 10px 12px; }
+  .objectives h3 { font-size: 9px; margin-bottom: 5px; }
+  .objectives ul { gap: 4px; }
+  .objectives li { font-size: 10.5px; line-height: 1.25; }
+  .map-panel { transform: scale(0.72); transform-origin: bottom right; right: 12px; bottom: 12px; }
+  .inventory { left: 12px; bottom: 12px; padding: 7px 9px; transform: scale(0.82); transform-origin: bottom left; }
+  .slot { min-width: 46px; }
+  #toasts { top: 12px; width: min(420px, 55vw); }
+  .toast { font-size: 11px; padding: 7px 10px; }
+  #hintbar { display: none; }
+  #interact-prompt { bottom: 60px; font-size: 12px; }
 }

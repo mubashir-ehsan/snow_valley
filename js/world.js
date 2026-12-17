@@ -245,7 +245,8 @@ export function buildWorld(scene) {
     const rad = rand(13, 130);
     const x = Math.cos(ang) * rad;
     const z = Math.sin(ang) * rad;
-    if (rad < 40 && (Math.abs(x) < 4.5 || Math.abs(z) < 4.5)) continue; // keep paths clear
+    if (rad < 48 && (Math.abs(x) < 9 || Math.abs(z) < 6)) continue; // clear paths and camera lane
+    if (Math.hypot(x - 0, z - 16) < 13) continue; // clear the player spawn
     if (rad < 34) {
       let bad = false;
       for (const hp of housePlans) {
@@ -256,7 +257,7 @@ export function buildWorld(scene) {
       if (Math.hypot(x - pen.x, z - pen.z) < 11) continue; // pen
       if (Math.hypot(x - campfire.x, z - campfire.z) < 8) continue;
     }
-    trees.push({ x, z, s: rand(0.75, 1.55), r: rand(0, Math.PI * 2) });
+    trees.push({ x, z, s: rand(0.75, rad < 45 ? 1.15 : 1.55), r: rand(0, Math.PI * 2) });
   }
 
   const trunkGeo = new THREE.CylinderGeometry(0.16, 0.3, 1, 6);

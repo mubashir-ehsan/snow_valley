@@ -337,6 +337,20 @@ def build_pine():
 
 
 # ---------------------------------------------------------------- house
+def gable(name, y, material, w, wall_h, roof_h):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(
+        [(-w / 2, y, wall_h), (w / 2, y, wall_h), (0, y, wall_h + roof_h)],
+        [],
+        [(0, 1, 2)],
+    )
+    mesh.update()
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    obj.data.materials.append(material)
+    return obj
+
+
 def build_house():
     clear()
     plaster = mat("Plaster", "#d9c9ac", 0.95)
@@ -358,6 +372,8 @@ def build_house():
                         (w + 0.9, slope, 0.18), roof, rot=(-side * angle, 0, 0)))
         snow_parts.append(box("snowroof", (0, side * d / 4, wall_h + roof_h / 2 + 0.13),
                               (w + 0.98, slope + 0.04, 0.2), snow, rot=(-side * angle, 0, 0)))
+    body.append(gable("gable_front", -d / 2 + 0.02, plaster, w, wall_h, roof_h))
+    body.append(gable("gable_back", d / 2 - 0.02, plaster, w, wall_h, roof_h))
     body.append(box("ridge", (0, 0, wall_h + roof_h + 0.02), (w + 1.0, 0.16, 0.16), trim))
     body.append(box("door", (0, -d / 2 - 0.04, 0.875), (0.95, 0.1, 1.75), wood))
     for wx in (-1.55, 1.55):
