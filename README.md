@@ -150,6 +150,16 @@ snow-valley/
 
 No game engine such as Unity or Unreal is used, and there is no server-side database.
 
+## HTML5 / platform submission
+
+Snow Valley is a static HTML5/WebGL game. For platform forms, select **HTML5** as the technology and **Externally hosted (iframe)** as the hosting method.
+
+A CrazyGames SDK adapter is included at `js/crazygames.js`. It calls only documented methods (`init`, `loadingComplete`, `gameplayStart`, `gameplayStop`, `happyTime`) and safely does nothing when the SDK is absent. Embed with:
+
+```html
+<iframe src="https://<your-host>/snow-valley/" allow="pointer-lock; fullscreen" allowfullscreen></iframe>
+```
+
 ## Notes
 
 - No external network calls at runtime — Three.js is vendored in `vendor/`.

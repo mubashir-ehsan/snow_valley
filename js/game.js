@@ -6,6 +6,7 @@ import { createIbexHerd, createBirds, createFlock } from './entities.js';
 import { createFarm } from './farming.js';
 import { HUD } from './hud.js';
 import * as Audio from './audio.js';
+import * as CrazyGames from './crazygames.js';
 import { clamp, angleLerp } from './util.js';
 
 const SAVE_KEY = 'snow-valley-save-v1';
@@ -251,6 +252,8 @@ document.addEventListener('pointerlockchange', () => {
   if (!state.started) return;
   const locked = pointerLocked();
   state.paused = !locked;
+  if (locked) CrazyGames.gameplayStart();
+  else CrazyGames.gameplayStop();
   pauseScreen.classList.toggle('hidden', locked);
   if (locked) {
     helpPanel.classList.add('hidden');
@@ -278,6 +281,7 @@ document.getElementById('btn-resume').addEventListener('click', () => {
 
 function startGame(loadSave) {
   Audio.initAudio();
+  CrazyGames.initCrazyGames();
   if (loadSave) loadGame();
   else {
     const fresh = defaultState();
@@ -293,6 +297,7 @@ function startGame(loadSave) {
   state.started = true;
   state.paused = false;
   state.dead = false;
+  CrazyGames.gameplayStart();
   startScreen.classList.add('hidden');
   pauseScreen.classList.add('hidden');
   hud.show();
@@ -543,6 +548,7 @@ function checkObjectives() {
     if (!state.objectives[o.key] && o.done()) {
       state.objectives[o.key] = true;
       hud.toast(`Objective complete — ${o.text}`, 'good', 3800);
+      CrazyGames.happyTime();
     }
   }
 }
