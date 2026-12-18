@@ -124,6 +124,14 @@ export function createIbexHerd(scene, world, count = 5) {
       }
       return null;
     },
+    alert(point, seconds = 5, radius = 45) {
+      for (const ibex of list) {
+        if (!ibex.alive || ibex.collected) continue;
+        if (Math.hypot(ibex.group.position.x - point.x, ibex.group.position.z - point.z) < radius) {
+          ibex.alertTimer = seconds;
+        }
+      }
+    },
     kill(ibex) {
       ibex.alive = false;
       ibex.deathTimer = 80;
@@ -164,7 +172,9 @@ export function createIbexHerd(scene, world, count = 5) {
         const stealth = player.stance === 'lie' || player.stance === 'sit';
         const fleeDistance = stealth ? 9 : 22;
         const distP = Math.hypot(px - player.x, pz - player.z);
-        const fleeing = distP < fleeDistance;
+        const alerted = ibex.alertTimer > 0;
+        if (alerted) ibex.alertTimer -= dt;
+        const fleeing = alerted || distP < fleeDistance;
         const speed = fleeing ? 5.2 : stealth ? 0.6 : 1.1;
 
         let heading = ibex.heading;
@@ -269,6 +279,14 @@ export function createBirds(scene, world, count = 7) {
       }
       return null;
     },
+    alert(point, seconds = 4, radius = 50) {
+      for (const bird of list) {
+        if (!bird.alive) continue;
+        if (Math.hypot(bird.group.position.x - point.x, bird.group.position.z - point.z) < radius) {
+          bird.alertTimer = seconds;
+        }
+      }
+    },
     kill(bird) {
       bird.alive = false;
       bird.vy = 0;
@@ -285,7 +303,8 @@ export function createBirds(scene, world, count = 7) {
           if (bird.deadTimer <= 0) spawn(bird);
           continue;
         }
-        bird.angle += bird.speed * dt;
+        if (bird.alertTimer > 0) bird.alertTimer -= dt;
+        bird.angle += bird.speed * (bird.alertTimer > 0 ? 2.4 : 1) * dt;
         const x = bird.cx + Math.cos(bird.angle) * bird.radius;
         const z = bird.cz + Math.sin(bird.angle) * bird.radius;
         const y = world.terrainHeight(x, z) + bird.height + Math.sin(elapsed * 1.2 + bird.radius) * 0.7;

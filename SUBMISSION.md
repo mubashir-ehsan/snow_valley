@@ -12,7 +12,7 @@ Survive a snowbound mountain village: hunt, farm, herd sheep, brave winter and s
 
 ## Long description
 
-A mysterious mountain valley has fallen silent. Explore its snow-covered villages, forests and alpine slopes as a lone survivalist. Track ibex across the ridges, shoot birds from the sky, cook meat at the campfire, plant wheat when summer arrives, and care for a flock of sheep.
+A mysterious mountain valley has fallen silent. Explore its snow-covered villages, forests and alpine slopes as a lone survivalist. Track ibex across the ridges, shoot birds from the sky, cook meat at the campfire, plant wheat when summer arrives, and care for a flock of sheep. Wildlife reacts to gunfire — animals flee when they hear a shot.
 
 Balance hunger, warmth and stamina through changing seasons and a day/night cycle. Use the scoped rifle, aim-down-sights and target locking to hunt, then sit or lie prone to approach animals unnoticed. Follow the glowing waypoint to your next objective, earn XP, and restore all six parts of the valley to reach the ending.
 

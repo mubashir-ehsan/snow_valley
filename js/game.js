@@ -699,6 +699,8 @@ function shoot() {
   flashTimer = 0.075;
   muzzleFlash.visible = true;
   Audio.sfx('gunshot');
+  ibexHerd.alert(camera.position, 5, 55);
+  birds.alert(camera.position, 4, 60);
 
   // recoil kick
   state.pitch = clamp(state.pitch - (aiming ? 0.012 : 0.035), -1.35, 1.35);
@@ -1146,7 +1148,7 @@ tick();
 
 /* ---------------- high-detail Blender models (loaded async) ---------------- */
 const MODEL_URLS = {
-  survivor: 'assets/models/survivor.glb?v=9',
+  survivor: 'assets/models/survivor.glb?v=10',
   ibex: 'assets/models/ibex.glb?v=9',
   sheep: 'assets/models/sheep.glb?v=9',
   bird: 'assets/models/bird.glb?v=9',
@@ -1170,7 +1172,7 @@ Promise.all(
 ).then((entries) => {
   const models = Object.fromEntries(entries);
   loadedModels = models;
-  if (models.survivor) player.applyModel(models.survivor);
+  if (models.survivor) player.applyModel(models.survivor, -Math.PI / 2);
   if (models.ibex) ibexHerd.applyModel(models.ibex);
   if (models.sheep) flock.applyModel(models.sheep);
   if (models.bird) birds.applyModel(models.bird);

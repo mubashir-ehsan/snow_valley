@@ -160,9 +160,10 @@ export function createPlayer(scene) {
     bow,
     setStance(value) { stance = value; },
     get stance() { return stance; },
-    applyModel(model) {
+    applyModel(model, rotationY = 0) {
       body.children.forEach((c) => (c.visible = false));
       const clone = model.clone(true);
+      clone.rotation.y = rotationY;
       clone.traverse((o) => {
         if (o.isMesh) {
           o.castShadow = true;
