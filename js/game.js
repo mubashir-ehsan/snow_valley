@@ -48,6 +48,7 @@ function defaultState() {
     yaw: 0,
     pitch: 0.3,
     stats: { health: 100, hunger: 100, warmth: 100, stamina: 100 },
+    xp: 0,
     inv: { rawMeat: 0, cookedMeat: 1, grain: 2, seeds: 6, wool: 0, pelt: 0, ammo: 30, reserve: 150 },
     kills: { ibex: 0, birds: 0 },
     planted: 0,
@@ -55,6 +56,7 @@ function defaultState() {
     sheared: 0,
     cooked: 0,
     objectives: { hunt: false, bird: false, cook: false, plant: false, harvest: false, shear: false },
+    victoryShown: false,
     player: { x: 0, y: 0, z: 16, facing: Math.PI, stance: 'stand' },
   };
 }
@@ -274,6 +276,7 @@ if (hasSave()) document.getElementById('btn-continue').classList.remove('hidden'
 
 document.getElementById('btn-new').addEventListener('click', () => startGame(false));
 document.getElementById('btn-continue').addEventListener('click', () => startGame(true));
+document.getElementById('victory-again').addEventListener('click', () => startGame(false));
 document.getElementById('btn-resume').addEventListener('click', () => {
   Audio.initAudio();
   lockPointer();
@@ -301,6 +304,7 @@ function startGame(loadSave) {
   pauseScreen.classList.add('hidden');
   hud.show();
   hud.showDeath(false);
+  document.getElementById('victory').classList.add('hidden');
   updateHUD(true);
   if (!isTouch) lockPointer();
   hud.toast(loadSave ? 'Welcome back to the valley.' : 'You arrive as the snow begins to fall. Survive.', 'info', 2800);
@@ -322,6 +326,8 @@ function saveGame() {
     sheared: state.sheared,
     cooked: state.cooked,
     objectives: state.objectives,
+    xp: state.xp,
+    victoryShown: state.victoryShown,
     player: { x: state.player.x, z: state.player.z, facing: state.player.facing },
     farm: farm.serialize(),
   };
@@ -354,6 +360,8 @@ function loadGame() {
   state.sheared = data.sheared || 0;
   state.cooked = data.cooked || 0;
   state.objectives = { ...defaultState().objectives, ...(data.objectives || {}) };
+  state.victoryShown = Boolean(data.victoryShown);
+  state.xp = Number(data.xp) || 0;
   state.player.x = data.player?.x ?? 0;
   state.player.z = data.player?.z ?? 16;
   state.player.facing = data.player?.facing ?? Math.PI;
@@ -533,23 +541,108 @@ function callFlock() {
 }
 
 /* ---------------- objectives ---------------- */
+function nearestAnimal(list, filter) {
+  let best = null;
+  let dist = Infinity;
+  for (const a of list) {
+    if (filter && !filter(a)) continue;
+    const d = Math.hypot(state.player.x - a.group.position.x, state.player.z - a.group.position.z);
+    if (d < dist) { dist = d; best = a; }
+  }
+  return best;
+}
+
 const OBJECTIVES = [
-  { key: 'hunt', text: 'Hunt an ibex on the slopes', done: () => state.kills.ibex > 0 },
-  { key: 'bird', text: 'Shoot a bird from the sky', done: () => state.kills.birds > 0 },
-  { key: 'cook', text: 'Cook meat at the campfire', done: () => state.cooked > 0 },
-  { key: 'plant', text: 'Plant wheat in summer', done: () => state.planted > 0 },
-  { key: 'harvest', text: 'Harvest ripe wheat', done: () => state.harvested > 0 },
-  { key: 'shear', text: 'Shear a sheep for wool', done: () => state.sheared > 0 },
+  {
+    key: 'hunt', text: 'Hunt an ibex on the slopes', done: () => state.kills.ibex > 0,
+    target: () => nearestAnimal(ibexHerd.list, (i) => i.alive && !i.collected),
+  },
+  {
+    key: 'bird', text: 'Shoot a bird from the sky', done: () => state.kills.birds > 0,
+    target: () => nearestAnimal(birds.list, (b) => b.alive),
+  },
+  {
+    key: 'cook', text: 'Cook meat at the campfire', done: () => state.cooked > 0,
+    target: () => ({ group: { position: new THREE.Vector3(world.campfire.x, 0, world.campfire.z) } }),
+  },
+  {
+    key: 'plant', text: 'Plant wheat in summer', done: () => state.planted > 0,
+    target: () => {
+      const plot = farm.plots.find((p) => p.state === 'empty');
+      return plot ? { group: { position: new THREE.Vector3(plot.x, 0, plot.z) } } : null;
+    },
+  },
+  {
+    key: 'harvest', text: 'Harvest ripe wheat', done: () => state.harvested > 0,
+    target: () => {
+      const plot = farm.plots.find((p) => p.state === 'ready') || farm.plots.find((p) => p.state === 'growing');
+      return plot ? { group: { position: new THREE.Vector3(plot.x, 0, plot.z) } } : null;
+    },
+  },
+  {
+    key: 'shear', text: 'Shear a sheep for wool', done: () => state.sheared > 0,
+    target: () => nearestAnimal(flock.list, (s) => s.cooldown <= 0),
+  },
 ];
 
 function checkObjectives() {
   for (const o of OBJECTIVES) {
     if (!state.objectives[o.key] && o.done()) {
       state.objectives[o.key] = true;
+      state.xp += 25;
       hud.toast(`Objective complete — ${o.text}`, 'good', 3800);
       CrazyGames.happyTime();
+      CrazyGames.reportProgress(Math.round(OBJECTIVES.filter((x) => state.objectives[x.key]).length / OBJECTIVES.length * 100));
     }
   }
+  if (!state.victoryShown && OBJECTIVES.every((o) => state.objectives[o.key])) {
+    state.victoryShown = true;
+    saveGame();
+    hud.showVictory([
+      { label: 'Day', value: state.day },
+      { label: 'Level', value: Math.floor(state.xp / 100) + 1 },
+      { label: 'Objectives', value: OBJECTIVES.length },
+    ]);
+    CrazyGames.gameplayStop();
+  }
+}
+
+/* ---------------- waypoint marker ---------------- */
+const waypointBeacon = new THREE.Group();
+const waypointGem = new THREE.Mesh(
+  new THREE.OctahedronGeometry(0.34, 0),
+  new THREE.MeshBasicMaterial({ color: 0x8fe4ff, transparent: true, opacity: 0.95 })
+);
+const waypointBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.06, 0.28, 2.6, 10, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0x6fd3ff, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+);
+waypointBeam.position.y = 1.3;
+waypointBeacon.add(waypointGem, waypointBeam);
+waypointBeacon.visible = false;
+scene.add(waypointBeacon);
+let waypointTime = 0;
+
+function updateWaypoint(dt) {
+  const next = OBJECTIVES.find((o) => !state.objectives[o.key]);
+  if (!next || !next.target || state.dead || !state.started || state.paused) {
+    hud.setWaypoint(null);
+    waypointBeacon.visible = false;
+    return;
+  }
+  const target = next.target();
+  if (!target) {
+    hud.setWaypoint(null);
+    waypointBeacon.visible = false;
+    return;
+  }
+  const p = target.group.position;
+  const distance = Math.hypot(state.player.x - p.x, state.player.z - p.z);
+  hud.setWaypoint(next.text, distance);
+  waypointBeacon.visible = true;
+  waypointTime += dt;
+  waypointBeacon.position.set(p.x, terrainHeight(p.x, p.z) + 2.2 + Math.sin(waypointTime * 2) * 0.22, p.z);
+  waypointBeacon.rotation.y += dt * 1.6;
 }
 
 /* ---------------- freely-aimed weapon / hitscan ---------------- */
@@ -964,6 +1057,7 @@ function updateHUD(force = false) {
   const temp = state.season === 'winter' ? (state.time > 0.75 || state.time < 0.25 ? '−14°C' : '−7°C') : (state.time > 0.75 || state.time < 0.25 ? '+8°C' : '+17°C');
   hud.updateMeta({ season: state.season, day: state.day, time: state.time, temp });
   hud.setObjectives(OBJECTIVES.map((o) => ({ text: o.text, done: !!state.objectives[o.key] })));
+  hud.setRestoration(OBJECTIVES.filter((o) => state.objectives[o.key]).length, OBJECTIVES.length);
 }
 
 function drawMap() {
@@ -1011,6 +1105,7 @@ function tick() {
     if (touchFire) shoot();
     updateShots(dt);
     updateTargetMarker();
+    updateWaypoint(dt);
 
     shotCooldown = Math.max(0, shotCooldown - dt);
     aimingPulse = Math.max(0, aimingPulse - dt);
@@ -1112,4 +1207,6 @@ window.__snowValley = {
   weapon,
   get target() { return lockedTarget; },
   get models() { return loadedModels; },
+  OBJECTIVES,
+  checkObjectives,
 };

@@ -178,3 +178,13 @@ After platform feedback, the following quality fixes were made:
 - CrazyGames system info is used for mobile controls instead of touch detection alone
 - Audio resumes after iOS interrupts
 - Original Blender models and synthesized audio only — no third-party copyrighted assets
+
+## Restoration overhaul
+
+To address platform quality feedback, Snow Valley now has a guided progression loop:
+
+- **Waypoint marker**: a glowing 3D beacon and HUD compass point to the next objective (ibex, bird, campfire, field or sheep) with live distance
+- **Restoration score** (0/6) in the HUD and XP awarded per objective
+- **Ending screen**: completing all six objectives triggers "Valley Restored" with day/level stats and a Play Again button
+- Objective progress and XP are saved in localStorage
+- Fixed house gables, cleared the spawn/camera lane, compact iframe HUD, CrazyGames SDK v3, SDK-based mobile detection and iOS audio resume

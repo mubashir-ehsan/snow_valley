@@ -94,6 +94,7 @@
       <span id="season-chip" class="chip">❄ Winter</span>
       <span id="clock">Day 1 · 09:22</span>
       <span id="temp-chip" class="chip subtle">−7°C</span>
+      <span class="chip restore">🏆 <b id="restore-score">0/6</b></span>
     </div>
     <div class="panel objectives">
       <h3>Objectives</h3>
@@ -121,6 +122,7 @@
   </div>
 
   <div id="crosshair"><i></i></div>
+  <div id="waypoint" class="waypoint hidden"><span class="wp-icon">◆</span><span id="waypoint-label"></span><b id="waypoint-dist"></b></div>
   <div id="target-info" class="panel target-info hidden">
     <span class="ti-icon">◎</span><b id="target-name"></b><small id="target-dist"></small>
   </div>
@@ -184,6 +186,17 @@
     <p class="small">Press <kbd>Esc</kbd> any time to release the mouse.</p>
   </div>
 </section>
+
+<!-- ================= VICTORY ================= -->
+<div id="victory" class="hidden">
+  <div class="victory-card">
+    <div class="eyebrow">THE VALLEY IS ALIVE AGAIN</div>
+    <h2>Valley Restored</h2>
+    <p>You hunted, farmed, herded and endured every season. The machines hum, the fields grow, and the valley is whole again.</p>
+    <div id="victory-stats"></div>
+    <button id="victory-again" class="btn primary">Play Again</button>
+  </div>
+</div>
 
 <!-- ================= DEATH ================= -->
 <div id="death" class="hidden">

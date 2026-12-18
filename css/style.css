@@ -582,3 +582,51 @@ kbd {
   #hintbar { display: none; }
   #interact-prompt { bottom: 60px; font-size: 12px; }
 }
+
+/* ============ waypoint / restoration progression ============ */
+.chip.restore { background: rgba(255, 209, 102, 0.14); color: #ffd57a; border-color: rgba(255, 209, 102, 0.28); }
+.waypoint {
+  position: absolute;
+  left: 50%; top: 62px;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(8, 20, 32, 0.84);
+  border: 1px solid rgba(120, 220, 255, 0.45);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--snow);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+.waypoint .wp-icon { color: var(--ice); font-size: 14px; text-shadow: 0 0 10px var(--ice); animation: wpPulse 1.3s ease-in-out infinite; }
+.waypoint b { color: var(--ice); font-variant-numeric: tabular-nums; }
+@keyframes wpPulse { 50% { opacity: 0.45; transform: scale(0.85); } }
+
+#victory {
+  position: fixed; inset: 0; z-index: 55;
+  display: grid; place-items: center;
+  background: radial-gradient(80% 70% at 50% 40%, rgba(20, 70, 65, 0.55), rgba(4, 10, 16, 0.94));
+  backdrop-filter: blur(6px);
+  animation: fadeIn 0.6s ease;
+}
+.victory-card {
+  width: min(620px, 92vw);
+  text-align: center;
+  padding: 38px 40px;
+  border-radius: 20px;
+  border: 1px solid rgba(120, 224, 162, 0.45);
+  background: linear-gradient(160deg, rgba(14, 40, 38, 0.96), rgba(7, 18, 24, 0.98));
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+  animation: lessonIn 0.35s ease-out;
+}
+.victory-card h2 { font-size: 34px; margin: 10px 0 12px; color: #d9ffe8; }
+.victory-card p { color: #bcd6d0; font-size: 14px; line-height: 1.7; margin: 0 0 24px; }
+#victory-stats { display: flex; justify-content: center; gap: 28px; margin-bottom: 26px; }
+#victory-stats div { display: flex; flex-direction: column; gap: 4px; }
+#victory-stats b { font-size: 24px; color: var(--gold); }
+#victory-stats small { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+@media (max-height: 560px) {
+  .waypoint { top: 54px; padding: 6px 11px; font-size: 11px; }
+}

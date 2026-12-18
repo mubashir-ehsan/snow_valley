@@ -38,6 +38,11 @@ export class HUD {
       },
       death: document.getElementById('death'),
       scope: document.getElementById('scope'),
+      restoreScore: document.getElementById('restore-score'),
+      waypoint: document.getElementById('waypoint'),
+      waypointLabel: document.getElementById('waypoint-label'),
+      waypointDist: document.getElementById('waypoint-dist'),
+      victory: document.getElementById('victory'),
       crosshair: document.getElementById('crosshair'),
       targetInfo: document.getElementById('target-info'),
       targetName: document.getElementById('target-name'),
@@ -45,6 +50,27 @@ export class HUD {
       targetMarker: document.getElementById('target-marker'),
     };
     this.mm = this.el.minimap.getContext('2d');
+  }
+
+  setWaypoint(label, distance) {
+    if (!label) {
+      this.el.waypoint.classList.add('hidden');
+      return;
+    }
+    this.el.waypoint.classList.remove('hidden');
+    this.el.waypointLabel.textContent = label;
+    this.el.waypointDist.textContent = `${Math.round(distance)} m`;
+  }
+
+  setRestoration(done, total) {
+    this.el.restoreScore.textContent = `${done}/${total}`;
+  }
+
+  showVictory(stats) {
+    this.el.victory.classList.remove('hidden');
+    document.getElementById('victory-stats').innerHTML = stats
+      .map((s) => `<div><b>${s.value}</b><small>${s.label}</small></div>`)
+      .join('');
   }
 
   setTarget(info) {
