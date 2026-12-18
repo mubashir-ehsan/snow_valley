@@ -178,8 +178,6 @@ After platform feedback, the following quality fixes were made:
 - CrazyGames system info is used for mobile controls instead of touch detection alone
 - Audio resumes after iOS interrupts
 - Original Blender models and synthesized audio only — no third-party copyrighted assets
-- Realistic human character imported from a supplied OBJ (vertex colours preserved), correctly oriented and scaled
-- Reactive wildlife: shots alert nearby ibex and birds, which flee or scatter
 
 ## Restoration overhaul
 
