@@ -188,3 +188,7 @@ To address platform quality feedback, Snow Valley now has a guided progression l
 - **Ending screen**: completing all six objectives triggers "Valley Restored" with day/level stats and a Play Again button
 - Objective progress and XP are saved in localStorage
 - Fixed house gables, cleared the spawn/camera lane, compact iframe HUD, CrazyGames SDK v3, SDK-based mobile detection and iOS audio resume
+
+## Submission metadata
+
+Ready-to-copy title, descriptions, controls, tags, age notes and embed snippet: [SUBMISSION.md](SUBMISSION.md).
