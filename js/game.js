@@ -1146,7 +1146,7 @@ tick();
 
 /* ---------------- high-detail Blender models (loaded async) ---------------- */
 const MODEL_URLS = {
-  survivor: 'assets/models/survivor.glb?v=9',
+  survivor: 'assets/models/survivor.glb?v=11',
   ibex: 'assets/models/ibex.glb?v=9',
   sheep: 'assets/models/sheep.glb?v=9',
   bird: 'assets/models/bird.glb?v=9',
@@ -1170,7 +1170,7 @@ Promise.all(
 ).then((entries) => {
   const models = Object.fromEntries(entries);
   loadedModels = models;
-  if (models.survivor) player.applyModel(models.survivor);
+  if (models.survivor) player.applyModel(models.survivor, 0);
   if (models.ibex) ibexHerd.applyModel(models.ibex);
   if (models.sheep) flock.applyModel(models.sheep);
   if (models.bird) birds.applyModel(models.bird);
@@ -1197,7 +1197,7 @@ CrazyGames.initCrazyGames().then(() => {
 
 // expose a tiny debug handle for tweaking from the console
 window.__snowValley = {
-  state, world, player, ibexHerd, birds, flock, farm,
+  state, world, player, scene, ibexHerd, birds, flock, farm,
   saveGame, loadGame, startGame, shoot, interact, toggleSeason, reload,
   get ammo() { return state.inv.ammo; },
   setStance,

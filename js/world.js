@@ -216,7 +216,8 @@ export function buildWorld(scene) {
   /* ---------------- trees (instanced) ---------------- */
   const housePlans = [];
   const houseBlockers = [
-    { x: 0, z: 14, r: 9 },   // player spawn / camera lane
+    { x: 0, z: 14, r: 18 },  // player spawn clearance
+    { x: 0, z: 23, r: 13 },  // third-person camera lane
     { x: 21, z: 0, r: 12 },  // farm fields
     { x: -24, z: 0, r: 12 }, // sheep pen
     { x: 0, z: 3.5, r: 7 },  // campfire plaza

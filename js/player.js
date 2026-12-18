@@ -153,6 +153,7 @@ export function createPlayer(scene) {
   let phase = 0;
   let aimT = 0;
   let stance = "stand";
+  let rig = {};
 
   return {
     group: root,
@@ -160,15 +161,25 @@ export function createPlayer(scene) {
     bow,
     setStance(value) { stance = value; },
     get stance() { return stance; },
-    applyModel(model) {
+    applyModel(model, rotationY = 0) {
       body.children.forEach((c) => (c.visible = false));
-      const clone = model.clone(true);
+      const clone = model;
+      clone.rotation.y = rotationY;
       clone.traverse((o) => {
         if (o.isMesh) {
           o.castShadow = true;
           o.receiveShadow = true;
         }
       });
+      rig = {};
+      for (const name of [
+        'Spine', 'Head', 'UpperArmL', 'ForearmL', 'HandL',
+        'UpperArmR', 'ForearmR', 'HandR', 'ThighL', 'ShinL', 'FootL',
+        'ThighR', 'ShinR', 'FootR',
+      ]) {
+        const bone = clone.getObjectByName(name);
+        if (bone) rig[name] = bone;
+      }
       body.add(clone);
     },
     animate(dt, moving, running = false, aiming = false) {
@@ -184,6 +195,30 @@ export function createPlayer(scene) {
 
       // idle breathing
       const breathe = Math.sin(performance.now() * 0.0016) * 0.012;
+
+      // Rigged body parts: animate each pivot independently when available.
+      const swingPart = (name, value) => { if (rig[name]) rig[name].rotation.x = value; };
+      if (rig.UpperArmL) {
+        const armSwing = swing * 0.9;
+        swingPart("UpperArmL", armSwing);
+        swingPart("UpperArmR", -armSwing);
+        swingPart("ForearmL", Math.max(0, armSwing) * 0.35);
+        swingPart("ForearmR", Math.max(0, -armSwing) * 0.35);
+        swingPart("HandL", Math.sin(phase * 0.5) * 0.08);
+        swingPart("HandR", -Math.sin(phase * 0.5) * 0.08);
+        swingPart("ThighL", -swing);
+        swingPart("ThighR", swing);
+        swingPart("ShinL", Math.max(0, swing) * 0.45);
+        swingPart("ShinR", Math.max(0, -swing) * 0.45);
+        swingPart("FootL", -Math.max(0, swing) * 0.18);
+        swingPart("FootR", -Math.max(0, -swing) * 0.18);
+        if (aiming) {
+          swingPart("UpperArmR", -1.15);
+          swingPart("ForearmR", -0.45);
+          swingPart("UpperArmL", -0.85);
+          swingPart("ForearmL", -0.25);
+        }
+      }
 
       if (stance === "sit") {
         body.position.set(0, -0.42 + breathe * 0.2, 0);
